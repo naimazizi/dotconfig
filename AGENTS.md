@@ -16,6 +16,14 @@ The environment includes macOS and Linux/Homebrew configurations.
 4. Make the smallest complete change, use existing patterns, and validate only the affected behavior.
    Report checks not run and material limitations.
 
+## Code navigation
+
+Use Grep or Glob to discover files and search patterns, not to resolve symbols.
+When a language server supports the file, use Serena's `get_symbols_overview` and `find_symbol` to navigate it instead of reading the whole file.
+Use `find_declaration` to trace a symbol, `find_referencing_symbols` to find references, and `find_symbol` or `find_declaration` with `include_info` for hover-like type information.
+Read only the symbol bodies needed for the task.
+If LSP support is unavailable or results are incomplete, use targeted text searches and reads, and state the limitation when it matters.
+
 ## Where things live
 
 - **Neovim:** `nvim/init.lua` and `nvim/lua/{options,keymaps,autocmds,plugins}.lua`.

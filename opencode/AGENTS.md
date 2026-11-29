@@ -8,8 +8,15 @@
 - Validate changed behavior with the narrowest relevant check; report checks not run.
 - Never put secrets, tokens, credentials, or private data in code, config, logs, or notes.
 - Ask before destructive or ambiguous operations; do not guess scope.
-- Use Serena’s semantic and LSP tools when practical.
 - Write clear language for non-native speakers.
+
+## Code navigation
+
+Use Grep or Glob to discover files and search patterns, not to resolve symbols.
+When a language server supports the file, use Serena's `get_symbols_overview` and `find_symbol` to navigate it instead of reading the whole file.
+Use `find_declaration` to trace a symbol, `find_referencing_symbols` to find references, and `find_symbol` or `find_declaration` with `include_info` for hover-like type information.
+Read only the symbol bodies needed for the task.
+If LSP support is unavailable or results are incomplete, use targeted text searches and reads, and state the limitation when it matters.
 
 ## Shared memory
 
