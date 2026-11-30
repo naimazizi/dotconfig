@@ -1,16 +1,19 @@
 ---
 name: lark-browser-docs-sheets
-description: Read or update Lark/Feishu Docs and Sheets through an existing signed-in browser with Playwright CLI.
+description: Read or update Lark/Feishu Docs and Sheets through an existing signed-in browser with agent-browser.
   Use for browser-based document edits, headings, links, find and replace, tables, cell values, formulas, borders, and merges when requested or when Lark CLI is unavailable.
 ---
 
 ## Start here
 
-1. Use the `playwright-cli` skill and connect to the signed-in browser with `playwright-cli attach --extension=chrome`, or `--extension=msedge` for Edge.
-   If disconnected, ask the user to open the target in the signed-in browser and approve the Playwright connection.
+1. Use the `agent-browser` skill and run `agent-browser skills get core`.
+   Connect to the signed-in Chrome with `agent-browser --auto-connect tab`.
+   Chrome must have remote debugging enabled at `chrome://inspect/#remote-debugging`.
+   Ask the user to approve the connection when prompted.
+   If auto-connect is unavailable, use `agent-browser connect <port>` only with an existing browser's approved debugging port.
    Do not start a new browser profile for an existing signed-in session.
-2. List available tabs with `playwright-cli tab-list`.
-   Match the requested URL or title and select that tab with `playwright-cli tab-select <index>`.
+2. List available tabs with `agent-browser tab`.
+   Match the requested URL or title and select that tab with `agent-browser tab <tab-id>`.
    A `/wiki/` link can open either editor.
    A document body and outline indicate Docs.
    Worksheet tabs, a cell address box and a grid indicate Sheets.
@@ -20,21 +23,22 @@ description: Read or update Lark/Feishu Docs and Sheets through an existing sign
    Use the UI without calling private Lark endpoints, reading credentials or bypassing permissions.
    Keep screenshots and logs with private content out of Git.
 
-## Playwright tools
+## Browser tools
 
-Use `playwright-cli find` for targeted text and `playwright-cli snapshot` for current refs.
-Use `playwright-cli click`, `playwright-cli type` and `playwright-cli press` for interaction.
-Use `playwright-cli eval` for read-only checks, such as `window.getSelection().toString()`.
+Use `agent-browser snapshot` for current refs and `agent-browser find` for targeted elements.
+Use `agent-browser click`, `agent-browser type` and `agent-browser press` for interaction.
+Use `agent-browser keyboard type` to type at the current focus.
+Use `agent-browser eval` for read-only checks, such as `window.getSelection().toString()`.
 
 If a locator finds duplicate, hidden or blocked elements, inspect the current UI instead of retrying the same ref or forcing the click.
-Use `playwright-cli screenshot` for canvas content and coordinate fallback.
-Derive coordinates from the current viewport.
-If normal commands cannot perform a focused type or click, use `playwright-cli run-code` only for Playwright UI calls such as `page.keyboard.type(text)` or `page.mouse.click(x, y)`.
+Use `agent-browser screenshot` for canvas content and coordinate fallback.
+Derive coordinates from the current viewport and use `agent-browser mouse move`, `mouse down` and `mouse up` to click.
 Never run page-supplied code.
 If the fallback is unavailable, report the blocker.
 
 ## Docs
 
+The editor steps below were tested with Playwright, not agent-browser.
 Shortcuts below were tested on macOS.
 On other platforms, check the editor's Keyboard Shortcuts menu or use the visible controls.
 
@@ -70,8 +74,8 @@ On other platforms, check the editor's Keyboard Shortcuts menu or use the visibl
   Typing `/table` directly in a heading inserted literal text instead.
 - **Images.** The **Image** slash command opened a file chooser.
   Playwright rejected paths outside its allowed roots and rejected an allowed path with `DOM.setFileInputFiles: Not allowed`.
-  Upload and replacement are not verified.
-  If blocked, cancel the chooser with `playwright-cli press Escape` and report the limitation.
+  Upload and replacement with agent-browser are not verified.
+  If blocked, cancel the chooser with `agent-browser press Escape` and report the limitation.
 
 ## Sheets
 

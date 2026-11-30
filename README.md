@@ -78,9 +78,10 @@ brew tap dondai44423/donsetch && brew install donsetch
 npx skills add iwe-org/skills --skill graph -g
 npx skills add tt-a1i/archify -g
 
-# Playwright CLI and agent skills
-npm install -g @playwright/cli@latest
-playwright-cli install --skills=agents
+# Agent Browser and agent skill
+npm install -g agent-browser
+agent-browser install
+npx skills add vercel-labs/agent-browser -g --skill agent-browser --agent pi -y
 
 # Serena for Pi
 uv tool install -p 3.13 serena-agent

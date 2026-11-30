@@ -43,6 +43,11 @@ If these tools or LSP support are unavailable, or results are incomplete, use th
 State the limitation when it matters.
 Do not request unavailable tools when permitted tools can answer the question.
 
+## Browser automation
+
+Use `agent-browser` for browser automation.
+Before the first use, run `agent-browser skills get core` and follow it.
+
 ## Shared memory
 
 IWE workspace: `~/notes`.
