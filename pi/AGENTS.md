@@ -6,31 +6,63 @@
 - Ask before adding external packages when tradeoffs matter.
 - Do not revert, overwrite, or reformat unrelated user changes.
 - Validate changed behavior with the narrowest relevant check; report checks not run.
-- Never put secrets, tokens, credentials, or private data in code, config, logs, or notes.
+- Do not add tests, assertions, self-checks, or defensive checks unless asked.
+  Use existing tests or targeted syntax checks when appropriate.
+  If a new test is important, explain the risk and ask first.
+  Keep validation needed for security, external input, or data loss.
+- Never put secrets, tokens, or credentials in code, config, logs, or notes.
+- Use private content only for the authorized task and its intended private documents or workspace.
+  Do not disclose it or copy it into unrelated files, public outputs, or commits.
 - Ask before destructive or ambiguous operations; do not guess scope.
 - Write clear language for non-native speakers.
 
 ## Code navigation
 
-Use `fffind` to discover files and `ffgrep` to search text patterns, not to resolve symbols.
+When available to this agent, use `fffind` to discover files and `ffgrep` to search text patterns, not to resolve symbols.
 For a complete text search, follow `ffgrep` pagination or use `rg`; `ffgrep` results are ranked and capped.
-When a language server supports the file, use Serena's `get_symbols_overview` and `find_symbol` to navigate it instead of reading the whole file.
+When Serena is available to this agent and its language server supports the file, use `get_symbols_overview` and `find_symbol` to navigate it instead of reading the whole file.
 Use `find_declaration` to trace a symbol, `find_referencing_symbols` to find references, and `find_symbol` or `find_declaration` with `include_info` for hover-like type information.
 Read only the symbol bodies needed for the task.
-If LSP support is unavailable or results are incomplete, use targeted text searches and reads, and state the limitation when it matters.
+
+When Serena tools are available, choose the operation that matches the task:
+
+  | Task                                 | Serena tool and usage                                                                                                                                                                                                               |
+  | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Initialize a coding session          | Read `initial_instructions` once unless its manual is already in context.                                                                                                                                                           |
+  | Trace interfaces or abstract methods | Use `find_implementations` to locate concrete implementations.                                                                                                                                                                      |
+  | Inspect editor errors                | Use `get_diagnostics_for_file` for the affected file or line range. Diagnostics do not replace relevant runtime checks.                                                                                                             |
+  | Replace a whole function or class    | Use `replace_symbol_body`. For a few lines inside a symbol, prefer a targeted text edit.                                                                                                                                            |
+  | Add code beside a symbol             | Use `insert_before_symbol` or `insert_after_symbol` instead of rewriting the file.                                                                                                                                                  |
+  | Rename a code symbol                 | Use `rename_symbol` for reference-aware changes rather than text replacement.                                                                                                                                                       |
+  | Remove an authorized symbol          | Use `safe_delete_symbol`; if references are returned, resolve them rather than forcing deletion. No references does not prove absence of dynamic or external callers.                                                               |
+  | Make repeated text edits             | Use `replace_content` for one file or `replace_in_files` for several. Scope paths narrowly. Preview ambiguous replacements with `dry_run`, then apply selected `occurrence_ids`; use `expected_count` for unambiguous bulk changes. |
+  | Search non-symbol text               | Use `search_for_pattern` for scoped text searches when it is more suitable than the available grep tool.                                                                                                                            |
+
+Before a mutation, confirm the target file and symbol, check relevant callers, and preserve unrelated changes.
+Tool availability is not permission to edit outside the task.
+If these tools or LSP support are unavailable, or results are incomplete, use the search and read tools permitted for this agent.
+State the limitation when it matters.
+Do not request unavailable tools when permitted tools can answer the question.
 
 ## Shared memory
 
 IWE workspace: `~/notes`.
 It is shared human-and-agent memory; use IWE MCP tools, not ad-hoc note searches.
 
-- Retrieve relevant IWE context before work that depends on prior decisions, preferences, project history, or personal notes.
-- Save durable user preferences, decisions, project facts, and completed milestones when they will help future work.
-- Do not save transient conversation, routine command output, secrets, or speculative conclusions.
+- IWE owns user preferences, personal notes, cross-project decisions, and human-readable project goals, history, and milestones.
+  Retrieve relevant context before work that depends on it.
+- Serena owns repository implementation details: architecture, code conventions, and recurring development commands.
+  Store these in Serena rather than repeating them in IWE.
+- Client-native memory, including Pi memory, may hold tool-specific lessons and compact pointers to IWE or Serena entries.
+  Avoid copying their full content.
+  Follow any client-required memory policy.
+- Save only durable, verified information.
+  Do not save transient conversation, routine command output, credentials, or speculative conclusions.
 - Keep notes concise, structured, and linked.
   Use guarded IWE mutations for edits.
-- Use Serena memory only for codebase-specific architecture, conventions, and recurring commands.
-- Do not duplicate facts between IWE and Serena memory.
+- When a required memory tool is unavailable, subagents request relevant context from the parent.
+  The main agent reports the limitation and asks for missing context only if it blocks the task.
+  Do not search note files ad hoc or silently store the information elsewhere.
 
 ## Delegation
 
@@ -41,6 +73,7 @@ Keep planning, ambiguous decisions, and final review with the main agent.
 Check which agents are available before choosing one; do not assume agent names exist.
 Use a read-only agent for research or review when available.
 Give each subagent clear file boundaries, the context it needs, and acceptance checks.
+Provide relevant memory context in the brief when the child lacks memory tools.
 Prefer `scout` for local investigation and `worker` for routine implementation or tests.
 Use `general` when a task needs broader context, skills, or integrations.
 Send a focused brief with the goal, relevant paths, constraints, and checks instead of the full conversation.
@@ -52,6 +85,12 @@ Delegate complete small tasks, not individual tool calls.
 Handle trivial reads and edits directly.
 
 State material omissions or tradeoffs.
+
+## Maintaining these instructions
+
+Keep `~/.config/pi/AGENTS.md` and `~/.config/opencode/AGENTS.md` as separate files.
+When changing shared policy, update both in the same task and compare them.
+Preserve client-specific tool guidance and unrelated changes.
 
 ## Clear writing
 

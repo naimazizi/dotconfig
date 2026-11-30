@@ -12,17 +12,39 @@ The environment includes macOS and Linux/Homebrew configurations.
    Inspect actual code rather than assuming the README or an old shell alias describes current behavior.
 3. Limit searches to tracked files or the relevant tool directory.
    This live config directory also contains ignored credentials and runtime data.
-   Do not inspect or copy authentication files, tokens, histories, or private data into output, documentation, or commits.
+   Do not inspect authentication files, tokens, or unrelated histories and private data.
+   Never copy credentials into output, documentation, or commits.
+   Process private content only when needed for the authorized task, within its intended private documents or workspace.
+   Do not disclose it in unrelated files or commits.
 4. Make the smallest complete change, use existing patterns, and validate only the affected behavior.
    Report checks not run and material limitations.
 
 ## Code navigation
 
-Use Grep or Glob to discover files and search patterns, not to resolve symbols.
-When a language server supports the file, use Serena's `get_symbols_overview` and `find_symbol` to navigate it instead of reading the whole file.
+Use the available file-search and text-search tools to discover files and patterns, not to resolve symbols.
+When Serena is available to this agent and its language server supports the file, use `get_symbols_overview` and `find_symbol` to navigate it instead of reading the whole file.
 Use `find_declaration` to trace a symbol, `find_referencing_symbols` to find references, and `find_symbol` or `find_declaration` with `include_info` for hover-like type information.
 Read only the symbol bodies needed for the task.
-If LSP support is unavailable or results are incomplete, use targeted text searches and reads, and state the limitation when it matters.
+
+When Serena tools are available, choose the operation that matches the task:
+
+  | Task                                 | Serena tool and usage                                                                                                                                                                                                               |
+  | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Initialize a coding session          | Read `initial_instructions` once unless its manual is already in context.                                                                                                                                                           |
+  | Trace interfaces or abstract methods | Use `find_implementations` to locate concrete implementations.                                                                                                                                                                      |
+  | Inspect editor errors                | Use `get_diagnostics_for_file` for the affected file or line range. Diagnostics do not replace relevant runtime checks.                                                                                                             |
+  | Replace a whole function or class    | Use `replace_symbol_body`. For a few lines inside a symbol, prefer a targeted text edit.                                                                                                                                            |
+  | Add code beside a symbol             | Use `insert_before_symbol` or `insert_after_symbol` instead of rewriting the file.                                                                                                                                                  |
+  | Rename a code symbol                 | Use `rename_symbol` for reference-aware changes rather than text replacement.                                                                                                                                                       |
+  | Remove an authorized symbol          | Use `safe_delete_symbol`; if references are returned, resolve them rather than forcing deletion. No references does not prove absence of dynamic or external callers.                                                               |
+  | Make repeated text edits             | Use `replace_content` for one file or `replace_in_files` for several. Scope paths narrowly. Preview ambiguous replacements with `dry_run`, then apply selected `occurrence_ids`; use `expected_count` for unambiguous bulk changes. |
+  | Search non-symbol text               | Use `search_for_pattern` for scoped text searches when it is more suitable than the available grep tool.                                                                                                                            |
+
+Before a mutation, confirm the target file and symbol, check relevant callers, and preserve unrelated changes.
+Tool availability is not permission to edit outside the task.
+If these tools or LSP support are unavailable, or results are incomplete, use the search and read tools permitted for this agent.
+State the limitation when it matters.
+Do not request unavailable tools when permitted tools can answer the question.
 
 ## Where things live
 
@@ -75,9 +97,10 @@ For example, Fish includes third-party function/completion files, while Yazi lis
 
 There is no repository-wide application build or dedicated automated test suite.
 Focus on the requested change.
-Do not create test files or add assertions unless the user asks.
-Use existing tests or a targeted syntax check when appropriate.
-If a significant risk needs a new test, explain the risk and ask first.
+Do not add tests, assertions, self-checks, or defensive checks unless asked.
+Use existing tests or targeted syntax checks when appropriate.
+If a new test is important, explain the risk and ask first.
+Keep validation needed for security, external input, or data loss.
 Run commands from the repository root unless stated otherwise.
 
 - Review whitespace with `git diff --check` (and inspect `git diff`).
