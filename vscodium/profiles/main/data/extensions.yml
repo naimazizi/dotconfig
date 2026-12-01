@@ -52,6 +52,8 @@ enabled:
     uuid: 3fb77af3-b8b3-4cb9-9137-f555bd80e2b1
   - id: rust-lang.rust-analyzer
     uuid: 06574cb4-e5dc-4631-8174-a543a4533621
+  - id: shd101wyy.markdown-preview-enhanced
+    uuid: 3b1db1fc-c7f7-4bd6-9fa4-b499dfa99a8a
   - id: TomPollak.lazygit-vscode
     uuid: 03d17de3-bcac-4146-b1b0-f63700297ea6
   - id: zokugun.cron-tasks

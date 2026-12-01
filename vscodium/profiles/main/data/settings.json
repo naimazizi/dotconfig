@@ -212,7 +212,7 @@
   "vscode-neovim.neovimClean": false,
   "window.commandCenter": false,
   "workbench.activityBar.location": "top",
-  "workbench.colorTheme": "Kanso Bordered Ink",
+  "workbench.colorTheme": "Kanso Bordered Mist",
   "workbench.editor.editorActionsLocation": "hidden",
   "workbench.editor.empty.hint": "hidden",
   "workbench.editor.tabActionLocation": "left",
@@ -238,5 +238,9 @@
   "workbench.experimental.modernUIUppercaseViewHeaders": true,
   "workbench.experimental.modernUIEditorTabStyle": "pill",
   "chat.disableAIFeatures": true,
-  "window.density.layout": "compact"
+  "window.density.layout": "compact",
+  "markdown-preview-enhanced.previewTheme": "medium.css",
+  "markdown-preview-enhanced.codeBlockTheme": "auto.css",
+  "markdown-preview-enhanced.revealjsTheme": "beige.css",
+  "markdown-preview-enhanced.enablePreviewZenMode": true
 }
