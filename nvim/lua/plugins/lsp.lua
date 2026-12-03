@@ -96,7 +96,7 @@ Config.on_event("BufReadPre,BufNewFile", function()
   vim.lsp.config("tsc", {})
 
   -- Python
-  vim.lsp.config("pyrefly", {})
+  vim.lsp.config("ty", {})
   vim.lsp.config("ruff", {})
 
   -- Rust
