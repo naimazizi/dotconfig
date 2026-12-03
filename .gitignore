@@ -22,6 +22,12 @@ herdr/**
 !herdr/config.toml
 !herdr/plugins.txt
 
+# Shared task-specific agent guidance
+!/agent-guidance/
+/agent-guidance/*
+!/agent-guidance/serena.md
+!/agent-guidance/clear-writing.md
+
 # Folder to not ignore
 !/amethyst/
 !/atuin/

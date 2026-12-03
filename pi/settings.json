@@ -14,7 +14,6 @@
     "git:github.com/DietrichGebert/ponytail",
     "npm:@plannotator/pi-extension",
     "npm:@juicesharp/rpiv-ask-user-question",
-    "npm:pi-subagents",
     "npm:pi-vim",
     "git:github.com/edxeth/pi-auto-session-titles",
     "npm:pi-compass",
@@ -29,10 +28,10 @@
   },
   "collapseChangelog": true,
   "quietStartup": true,
-  "defaultProjectTrust": "always",
+  "defaultProjectTrust": "ask",
   "treeFilterMode": "default",
   "piBolt": {
-    "packages": ["npm:opensec-pi-fff", "npm:opensec-pi-todo"],
+    "packages": ["npm:opensec-pi-fff", "npm:opensec-pi-todo", "npm:opensec-pi-subagents"],
     "packagesOverlay": true
   }
 }
