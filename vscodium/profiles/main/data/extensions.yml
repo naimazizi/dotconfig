@@ -12,6 +12,10 @@ enabled:
     uuid: 7a0110bb-231a-4598-aa1b-0769ea46d28b
   - id: alefragnani.project-manager
     uuid: 1b747f06-3789-4ebd-ac99-f1fe430c3347
+  - id: astral-sh.ty
+    uuid: 06854e4c-1253-4639-aa05-1fe79daa704a
+  - id: asvetliakov.vscode-neovim
+    uuid: caf8995c-5426-4bf7-9d01-f7968ebd49bb
   - id: balaenis.pi-x-ide
     uuid: 162a5da8-4264-438a-b0b6-f78091e7a435
   - id: chanhx.crabviz
@@ -24,8 +28,6 @@ enabled:
     uuid: 848cf120-2f2a-475b-a72b-31ccdd949d69
   - id: jellydn.vscode-hurl-runner
     uuid: 9e29d5fa-cf70-4e67-b3ac-587d5c94ef18
-  - id: meta.pyrefly
-    uuid: 53872426-67ef-4956-afb1-bdae83866fd2
   - id: ms-python.debugpy
     uuid: 4bd5d2c9-9d65-401a-b0b2-7498d9f17615
   - id: ms-python.python

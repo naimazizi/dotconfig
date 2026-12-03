@@ -1,5 +1,58 @@
 [
   {
+    "key": "alt+shift+a",
+    "commands": ["vscode-harpoon.addEditor"]
+  },
+  {
+    "key": "shift+alt+p",
+    "command": ["vscode-harpoon.editorQuickPick"],
+    "when": "editorTextFocus"
+  },
+  {
+    "key": "alt+shift+e",
+    "commands": ["vscode-harpoon.editEditors"]
+  },
+  {
+    "key": "alt+shift+p",
+    "commands": ["vscode-harpoon.editorQuickPick"]
+  },
+  {
+    "key": "alt+1",
+    "command": "vscode-harpoon.gotoEditor1"
+  },
+  {
+    "key": "alt+2",
+    "command": "vscode-harpoon.gotoEditor2"
+  },
+  {
+    "key": "alt+3",
+    "command": "vscode-harpoon.gotoEditor3"
+  },
+  {
+    "key": "alt+4",
+    "command": "vscode-harpoon.gotoEditor4"
+  },
+  {
+    "key": "alt+p",
+    "commands": ["vscode-harpoon.editorQuickPick"]
+  },
+  {
+    "key": "alt+shift+1",
+    "command": "vscode-harpoon.addEditor1"
+  },
+  {
+    "key": "alt+shift+2",
+    "command": "vscode-harpoon.addEditor2"
+  },
+  {
+    "key": "alt+shift+3",
+    "command": "vscode-harpoon.addEditor3"
+  },
+  {
+    "key": "alt+shift+4",
+    "command": "vscode-harpoon.addEditor4"
+  },
+  {
     "key": "ctrl+;",
     "command": "workbench.action.terminal.focus",
     "when": "editorTextFocus"
