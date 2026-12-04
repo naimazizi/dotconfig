@@ -1,10 +1,31 @@
 ---
 name: lark-browser-docs-sheets
-description: Read or update Lark/Feishu Docs and Sheets through an existing signed-in browser with agent-browser.
-  Use for browser-based document edits, headings, links, find and replace, tables, cell values, formulas, borders, and merges when requested or when Lark CLI is unavailable.
+description: Read or update Lark/Feishu Docs and Sheets with lark-cli first.
+  Use agent-browser when CLI support or access is unavailable, visual inspection is needed, or a small edit is simpler in the UI.
+  Covers headings, links, find and replace, tables, cell values, formulas, borders, and merges.
 ---
 
-## Start here
+## Choose the tool
+
+Use `lark-cli` first for remote reads and writes, especially bulk or structured changes.
+Read the installed `lark-doc` or `lark-sheets` skill and the references for the requested operation.
+Use `lark-drive` for file search or import and `lark-wiki` when a wiki target needs resolving.
+Check the relevant command's `--help` when needed rather than guessing flags.
+
+Use `agent-browser` when the CLI is unavailable, lacks the operation or required authorization, or cannot verify the visual result.
+Also use it for a small edit when the CLI would require more setup or payload work than a few clear UI actions.
+Examples include one text replacement, a link, a heading style, or a small border adjustment.
+Consider the CLI route first, but do not force a failed CLI write before choosing a clearly simpler browser edit.
+Do not turn bulk edits into repeated browser actions when the CLI can handle them.
+
+State why you are switching tools.
+For authentication or scope errors, consult `lark-shared` and report the blocker.
+Do not change authorization without approval or use the browser to bypass resource permissions or required confirmations.
+After a failed or timed-out write, inspect the target before switching tools or retrying so the change is not applied twice.
+
+## Browser setup
+
+Follow these steps only when the browser route is needed.
 
 1. Use the `agent-browser` skill and run `agent-browser skills get core`.
    Connect to the signed-in Chrome with `agent-browser --auto-connect tab`.
@@ -108,7 +129,9 @@ Use a screenshot of the selected cell and formula bar to verify it.
 
 ## Before reporting success
 
-Verify the change in the target editor, not just the tool's success response.
-Check that unrelated content is unchanged and that Lark shows **Saved to cloud** when available.
+Read back the changed blocks or cells through the CLI when available, including formulas and styles where relevant.
+For browser edits or visual changes, also verify the result in the target editor.
+Do not treat a tool's success response as verification.
+Check that unrelated content is unchanged and, for browser writes, that Lark shows **Saved to cloud** when available.
 After a timeout, inspect the target before retrying a write to avoid duplicating it.
 Report the exact block or cell range changed and any result you could not verify.

@@ -27,9 +27,6 @@
         "False"
       ]
     },
-    "lark-cli": {
-      "url": "https://mcp.larksuite.com/mcp"
-    },
     "iwe": {
       "command": "iwec",
       "cwd": "~/notes"
