@@ -192,11 +192,6 @@ Config.now(function()
     })
     require("utils.statusline").attach_navic()
 
-    require("mini.input").setup({
-      -- Default input scope: cursor/line/buffer/window/tabpage/editor/project
-      scope = "cursor",
-    })
-
     require("mini.notify").setup()
     require("mini.notify").make_notify()
 
@@ -215,8 +210,16 @@ Config.now(function()
         "      ⠻⣿⣿⣿⣿⣶⣶⣾⣿⣿⣿⣿⣿⣿⣿⣿⡟⢀⣀⣤⣾⡿⠃",
       }, "\n"),
       items = {
-        { name = "Find File", action = "lua require('fzf-lua').files()", section = "Actions" },
-        { name = "Search Text", action = "lua require('fzf-lua').live_grep()", section = "Actions" },
+        {
+          name = "Find File",
+          action = "lua require('utils.minibuffer-preview').fff('file_search', {})",
+          section = "Actions",
+        },
+        {
+          name = "Search Text",
+          action = "lua require('utils.minibuffer-preview').fff('content_search', {})",
+          section = "Actions",
+        },
         {
           name = "Restore Last Session",
           action = function()
@@ -226,7 +229,7 @@ Config.now(function()
         },
         {
           name = "Config",
-          action = "lua require('fzf-lua').files({ cwd = vim.fn.stdpath('config') })",
+          action = "lua require('minibuffer.builtin.files')({ cwd = vim.fn.stdpath('config') })",
           section = "Actions",
         },
         require("mini.starter").sections.builtin_actions(),

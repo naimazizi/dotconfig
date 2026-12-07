@@ -11,7 +11,8 @@ Config.later(function()
     preview = {
       win_height = 15,
       win_vheight = 15,
-      delay_syntax = 80,
+      -- bqf's Tree-sitter preview is incompatible with Neovim 0.13's callback API.
+      delay_syntax = -1,
       border = "rounded",
       show_title = true,
       show_scroll_bar = true,

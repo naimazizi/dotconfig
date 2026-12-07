@@ -3,45 +3,28 @@ if vim.g.vscode then
 end
 
 vim.pack.add({
-  Config.gh("nvim-lua/plenary.nvim"),
   Config.gh("emrearmagan/atlas.nvim"),
-  Config.gh("tanvirtin/vgit.nvim"),
+  Config.gh("lewis6991/gitsigns.nvim"),
 })
 
 Config.on_event("VimEnter", function()
-  require("vgit").setup({
-    settings = {
-      scene = {
-        keymaps = { quit = "q" },
-      },
-      signs = {
-        definitions = {
-          GitSignsAdd = { text = "▌", numhl = "GitSignsAdd" },
-          GitSignsChange = { text = "▌", numhl = "GitSignsChange" },
-          GitSignsDelete = { text = "▔", numhl = "GitSignsDelete" },
-        },
-      },
-    },
-  })
+  require("gitsigns").setup({ word_diff = true, current_line_blame = true })
 
   local map = vim.keymap.set
-  map("n", "<leader>gv", "<cmd>VGit buffer_diff_preview<cr>", { desc = "Preview Git changes" })
-  map("n", "<leader>gb", "<cmd>VGit buffer_blame_preview<cr>", { desc = "Show line blame" })
-  map("n", "<leader>gh", "<cmd>VGit buffer_history_preview<cr>", { desc = "Show file history" })
-  map("n", "<leader>gs", "<cmd>VGit buffer_hunk_stage<cr>", { desc = "Stage Git hunk" })
-  map("n", "<leader>gS", "<cmd>VGit buffer_unstage<cr>", { desc = "Unstage Git buffer" })
-  map("n", "<leader>gr", "<cmd>VGit buffer_hunk_reset<cr>", { desc = "Reset Git hunk" })
-  map("n", "<leader>gR", "<cmd>VGit buffer_reset<cr>", { desc = "Reset Git buffer" })
-  map("n", "<leader>gp", "<cmd>VGit buffer_hunk_preview<cr>", { desc = "Preview Git hunk" })
-  map("n", "<leader>gd", "<cmd>VGit project_diff_preview<cr>", { desc = "Preview project Git changes" })
-  map("n", "<leader>gx", "<cmd>VGit toggle_diff_preference<cr>", { desc = "Toggle Git diff layout" })
-  map("n", "[h", "<cmd>VGit hunk_up<cr>", { desc = "Previous Git hunk" })
-  map("n", "]h", "<cmd>VGit hunk_down<cr>", { desc = "Next Git hunk" })
+  map("n", "<leader>gv", "<cmd>Gitsigns diffthis<cr>", { desc = "Diff Git buffer against index" })
+  map("n", "<leader>gb", "<cmd>Gitsigns blame<cr>", { desc = "Show buffer blame" })
+  map("n", "<leader>gs", "<cmd>Gitsigns stage_hunk<cr>", { desc = "Stage Git hunk" })
+  map("n", "<leader>gS", "<cmd>Gitsigns reset_buffer_index<cr>", { desc = "Unstage Git buffer" })
+  map("n", "<leader>gr", "<cmd>Gitsigns reset_hunk<cr>", { desc = "Reset Git hunk" })
+  map("n", "<leader>gR", "<cmd>Gitsigns reset_buffer<cr>", { desc = "Reset Git buffer" })
+  map("n", "<leader>gp", "<cmd>Gitsigns preview_hunk<cr>", { desc = "Preview Git hunk" })
+  map("n", "[h", "<cmd>Gitsigns nav_hunk prev<cr>", { desc = "Previous Git hunk" })
+  map("n", "]h", "<cmd>Gitsigns nav_hunk next<cr>", { desc = "Next Git hunk" })
 end)
 
 Config.later(function()
   require("atlas").setup({
-    ui = { picker = "fzf-lua" },
+    ui = { picker = "default" },
     pulls = {
       diff = {
         open_cmd = "AtlasDiff",

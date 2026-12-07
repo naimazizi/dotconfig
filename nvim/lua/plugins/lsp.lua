@@ -46,6 +46,8 @@ Config.on_event("BufReadPre,BufNewFile", function()
     end
   end
 
+  local no_signs = 0
+  ---@cast no_signs vim.diagnostic.Severity
   vim.diagnostic.config({
     severity_sort = true,
     float = { border = "rounded", source = "if_many" },
@@ -57,7 +59,7 @@ Config.on_event("BufReadPre,BufNewFile", function()
         [vim.diagnostic.severity.INFO] = " ",
         [vim.diagnostic.severity.HINT] = " ",
       },
-      severity = { min = 0 }, -- remove diagnostic icon in columnsign
+      severity = { min = no_signs }, -- remove diagnostic icon in columnsign
     },
     virtual_text = false,
   })

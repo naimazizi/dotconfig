@@ -48,6 +48,7 @@ local pack_add = vim.pack.add
 vim.pack.add = function(specs, ...)
   for _, spec in ipairs(specs) do
     local src = type(spec) == "table" and spec.src or spec
+    ---@cast src string
     local name = type(spec) == "table" and spec.name or nil
     Config.pack_names[name or vim.fn.fnamemodify(src, ":t"):gsub("%.git$", "")] = true
   end
@@ -93,6 +94,8 @@ Config.on_packchanged = function(plugin_name, kinds, callback, desc)
   end
   Config.new_autocmd("PackChanged", "*", f, desc)
 end
+
+require("utils.minibuffer")
 
 -- 'mini.nvim' - all-in-one plugin powering most MiniMax features.
 -- Load now to have 'mini.misc' available for custom loading helpers.

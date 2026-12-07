@@ -66,13 +66,13 @@ local function venv_section()
 end
 
 local function diff_section()
-  local status = vim.b.vgit_status
+  local status = vim.b.gitsigns_status_dict
   if not status or ministatusline().is_truncated(75) then
     return ""
   end
   local parts = {}
   for _, item in ipairs({ { "added", "+" }, { "changed", "~" }, { "removed", "-" } }) do
-    if status[item[1]] > 0 then
+    if status[item[1]] and status[item[1]] > 0 then
       table.insert(parts, item[2] .. status[item[1]])
     end
   end

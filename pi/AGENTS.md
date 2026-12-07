@@ -5,6 +5,7 @@
 - Never swallow errors; handle them or propagate them with context.
 - Ask before adding external packages when tradeoffs matter.
 - Do not revert, overwrite, or reformat unrelated user changes.
+- Document functions you write with a description and parameter and return annotations where applicable, using the language's conventions.
 - Validate changed behavior with the narrowest relevant check; report checks not run.
 - Do not add tests, assertions, self-checks, or defensive checks unless asked.
   Use existing tests or targeted syntax checks when appropriate.

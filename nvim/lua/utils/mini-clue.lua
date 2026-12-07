@@ -23,13 +23,11 @@ function M.setup()
       { mode = "i", keys = "<C-r>" },
       { mode = "c", keys = "<C-r>" },
       { mode = "n", keys = "<C-w>" },
-      { mode = "i", keys = "<C-x>" },
       -- mini.ai textobjects (op-pending "a"/"i" prefixes, no real submapping)
       { mode = { "o", "x" }, keys = "a" },
       { mode = { "o", "x" }, keys = "i" },
     },
     clues = {
-      miniclue.gen_clues.builtin_completion(),
       miniclue.gen_clues.g(),
       miniclue.gen_clues.marks(),
       miniclue.gen_clues.registers(),

@@ -24,7 +24,7 @@ Config.now(function()
       localleader = "<localleader>",
     },
     picker = {
-      backend = "fzf_lua", -- "auto", "telescope", "fzf_lua", "snacks", "mini", "vim_ui"
+      backend = "auto", -- "auto", "telescope", "fzf_lua", "snacks", "mini", "vim_ui"
       fallback_notify = true,
     },
     preview = {

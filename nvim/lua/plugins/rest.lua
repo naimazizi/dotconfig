@@ -5,7 +5,6 @@ end
 vim.pack.add({
   Config.gh("jellydn/hurl.nvim"),
   Config.gh("MunifTanjim/nui.nvim"),
-  Config.gh("nvim-lua/plenary.nvim"),
   Config.gh("nvim-treesitter/nvim-treesitter"),
 })
 

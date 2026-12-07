@@ -2,11 +2,13 @@ if vim.g.vscode then
   return
 end
 
+vim.opt.messagesopt:append("maxheight:30")
+
 require("vim._core.ui2").enable({
   enable = true,
   msg = {
     targets = {
-      [""] = "msg",
+      default = "msg",
       empty = "cmd",
       bufwrite = "msg",
       confirm = "cmd",
@@ -32,9 +34,6 @@ require("vim._core.ui2").enable({
       wildlist = "cmd",
       wmsg = "msg",
       typed_cmd = "cmd",
-    },
-    messagesopt = {
-      maxheight = 0.5,
     },
   },
 })

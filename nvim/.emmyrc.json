@@ -46,7 +46,7 @@
       "$VIMRUNTIME",
       {
         "path": "$NVIM_DATA/site/pack/core/opt",
-        "ignoreDir": ["tests", "test", "spec", "plenary.nvim"],
+        "ignoreDir": ["tests", "test", "spec"],
         "ignoreGlobs": ["**/*_spec.lua", "**/*.spec.lua", "**/tests/**", "**/test/**", "**/spec/**"]
       }
     ]

@@ -26,7 +26,6 @@ vim.pack.add({
   Config.gh("mfussenegger/nvim-dap"),
   Config.gh("igorlfs/nvim-dap-view"),
   Config.gh("stevearc/overseer.nvim"),
-  Config.gh("nvim-lua/plenary.nvim"),
   Config.gh("mfussenegger/nvim-dap-python"),
   Config.gh("nvim-neotest/neotest"),
   Config.gh("mason-org/mason.nvim"),
@@ -99,12 +98,6 @@ Config.later(function()
     elseif type(icon) == "string" then
       vim.fn.sign_define("Dap" .. name, { text = icon, texthl = "DiagnosticInfo" })
     end
-  end
-
-  local vscode_dap = require("dap.ext.vscode")
-  local json = require("plenary.json")
-  vscode_dap.json_decode = function(str)
-    return vim.json.decode(json.json_strip_comments(str))
   end
 
   local dv = require("dap-view")

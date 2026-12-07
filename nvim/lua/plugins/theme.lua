@@ -59,7 +59,7 @@ Config.now(function()
 
   require("posterpole").setup({
     transparent = false,
-    dim_inactive = true, -- highlight inactive splits
+    dim_inactive = false, -- highlight inactive splits
     custom_groups = {
       posterpole = {
         ["@string.documentation"] = { link = "Comment" },
