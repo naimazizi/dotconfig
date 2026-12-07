@@ -31,12 +31,12 @@ Config.now(function()
               local modify = vim.fn.fnamemodify
               local filename = modify(filepath, ":t")
               local choices = {
-                { label = "Absolute path", value = filepath },
-                { label = "Path relative to CWD", value = modify(filepath, ":.") },
-                { label = "Path relative to HOME", value = modify(filepath, ":~") },
-                { label = "Filename", value = filename },
-                { label = "Filename without extension", value = modify(filename, ":r") },
-                { label = "Extension of the filename", value = modify(filename, ":e") },
+                { label = "1. Absolute path", value = filepath },
+                { label = "2. Path relative to CWD", value = modify(filepath, ":.") },
+                { label = "3. Path relative to HOME", value = modify(filepath, ":~") },
+                { label = "4. Filename", value = filename },
+                { label = "5. Filename without extension", value = modify(filename, ":r") },
+                { label = "6. Extension of the filename", value = modify(filename, ":e") },
               }
               vim.ui.select(choices, {
                 prompt = "Choose to copy to clipboard:",
@@ -102,6 +102,7 @@ Config.now(function()
   map("n", "<leader>cR", function()
     Snacks.rename.rename_file()
   end, { desc = "Rename file" })
+  map("n", "<leader>gh", "<cmd>lua Snacks.picker.git_log_file()<cr>", { desc = "Show file history" })
   map({ "n", "x" }, "<leader>gB", function()
     Snacks.gitbrowse()
   end, { desc = "Git Browse" })

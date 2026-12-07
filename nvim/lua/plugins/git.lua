@@ -5,12 +5,14 @@ end
 vim.pack.add({
   Config.gh("emrearmagan/atlas.nvim"),
   Config.gh("lewis6991/gitsigns.nvim"),
+  Config.gh("esmuellert/codediff.nvim"),
 })
 
 Config.on_event("VimEnter", function()
   require("gitsigns").setup({ word_diff = true, current_line_blame = true })
 
   local map = vim.keymap.set
+  map("n", "<leader>gd", "<cmd>CodeDiff<cr>", { desc = "Review Git changes" })
   map("n", "<leader>gv", "<cmd>Gitsigns diffthis<cr>", { desc = "Diff Git buffer against index" })
   map("n", "<leader>gb", "<cmd>Gitsigns blame<cr>", { desc = "Show buffer blame" })
   map("n", "<leader>gs", "<cmd>Gitsigns stage_hunk<cr>", { desc = "Stage Git hunk" })
@@ -20,6 +22,7 @@ Config.on_event("VimEnter", function()
   map("n", "<leader>gp", "<cmd>Gitsigns preview_hunk<cr>", { desc = "Preview Git hunk" })
   map("n", "[h", "<cmd>Gitsigns nav_hunk prev<cr>", { desc = "Previous Git hunk" })
   map("n", "]h", "<cmd>Gitsigns nav_hunk next<cr>", { desc = "Next Git hunk" })
+  map({ "o", "x" }, "ih", "<cmd>Gitsigns select_hunk<cr>", { desc = "Select Git hunk" })
 end)
 
 Config.later(function()
