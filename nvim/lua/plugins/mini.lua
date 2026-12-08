@@ -111,6 +111,8 @@ Config.now(function()
   })
 
   if not vim.g.vscode then
+    -- Visits persist file paths and cwd in stdpath("data")/mini-visits-index, including ignored or sensitive files.
+    require("mini.visits").setup()
     require("mini.cursorword").setup()
 
     local map_combo = require("mini.keymap").map_combo
@@ -210,12 +212,12 @@ Config.now(function()
       items = {
         {
           name = "Find File",
-          action = "lua require('utils.minibuffer-preview').fff('file_search', {})",
+          action = "lua require('utils.minibuffer-preview').builtin('files')",
           section = "Actions",
         },
         {
           name = "Search Text",
-          action = "lua require('utils.minibuffer-preview').fff('content_search', {})",
+          action = "lua require('utils.minibuffer-preview').builtin('live-grep')",
           section = "Actions",
         },
         {

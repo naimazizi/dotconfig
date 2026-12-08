@@ -4,6 +4,7 @@
       "url": "https://mcp.grep.app"
     },
     "jupyter": {
+      "enabled": false,
       "command": "uvx",
       "args": ["jupyter-mcp-server@latest"],
       "timeout": 60,

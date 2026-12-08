@@ -3,7 +3,10 @@ if vim.g.vscode then
 end
 
 require("vim._core.ui2").enable({ enable = true, msg = { targets = "msg" } })
-vim.g.minibuffer = { cmd = { enabled = false }, dynamic_window_resize = false }
+vim.g.minibuffer = {
+  cmd = { enabled = false, autotrigger = true, dynamic_height = false, max_height = 15 },
+  dynamic_window_resize = false,
+}
 vim.pack.add({ Config.gh("simifalaye/minibuffer.nvim") })
 
 local minibuffer = require("minibuffer")

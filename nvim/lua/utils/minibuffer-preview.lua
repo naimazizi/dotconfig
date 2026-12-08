@@ -1,6 +1,7 @@
 local M = {}
 local debounce_ms = 80
 local path_tail_components = 2
+local max_preview_bytes = 1024 * 1024
 
 ---Shorten middle directories while keeping the first and last path components.
 ---@param path string Relative path to display.
@@ -60,34 +61,15 @@ function M.grep_highlights(text, path)
   return segments
 end
 
----Overlay FFF's zero-based, end-exclusive byte ranges on syntax segments.
----@param segments table[] Syntax-highlighted segments.
----@param ranges number[][]? FFF match ranges in the displayed line.
----@return table[] segments Segments with search matches highlighted.
+---Overlay byte ranges on formatted segments while retaining their other highlights.
+---@param segments table[] Formatted result segments.
+---@param ranges number[][] Zero-based, end-exclusive byte ranges.
+---@return table[] segments Segments with matches highlighted.
 local function match_highlights(segments, ranges)
-  local text = table.concat(vim.tbl_map(function(segment)
-    return segment.text
-  end, segments))
-  -- FFF can report offsets from bytes before lossy UTF-8 conversion.
-  if text:find("\239\191\189", 1, true) then
-    return segments
-  end
-  for _, range in ipairs(ranges or {}) do
-    local first, last = range[1], range[2]
-    if first < 0 or last < first or last > #text then
-      return segments
-    end
-    for _, offset in ipairs({ first, last }) do
-      local byte = text:byte(offset + 1)
-      if byte and byte >= 128 and byte < 192 then
-        return segments
-      end
-    end
-  end
   local result, offset = {}, 0
   for _, segment in ipairs(segments) do
     local edges = { offset, offset + #segment.text }
-    for _, range in ipairs(ranges or {}) do
+    for _, range in ipairs(ranges) do
       local first, last = math.max(offset, range[1]), math.min(offset + #segment.text, range[2])
       if first < last then
         edges[#edges + 1], edges[#edges + 2] = first, last
@@ -98,9 +80,9 @@ local function match_highlights(segments, ranges)
       local first, last = edges[i - 1], edges[i]
       if first < last then
         local hl = segment.hl
-        for _, range in ipairs(ranges or {}) do
+        for _, range in ipairs(ranges) do
           if range[1] <= first and range[2] >= last then
-            hl = "IncSearch"
+            hl = { segment.hl, "DiagnosticWarn" }
             break
           end
         end
@@ -114,15 +96,46 @@ end
 
 ---Add live previews to a select session, restoring the original buffer and view on close.
 ---@param opts minibuffer.core.SelectSessionOpts Select options, modified in place.
----@param resolve fun(item: any): integer?, integer? Resolve an item to a buffer and optional 1-based line.
+---@param resolve fun(item: any): integer|string|nil, integer? Resolve an item to a buffer or path and optional 1-based line.
 ---@param target_window? fun(active: integer|nil): integer? Choose the window to preview in at session start.
 ---@return minibuffer.core.SelectSessionOpts opts The modified options.
 function M.attach(opts, resolve, target_window)
   local start, change, close, fetch = opts.on_start, opts.on_change, opts.on_close, opts.fetch_fn
   local generation, state, session = 0, nil, nil
 
+  ---Suppress mini.visits only while preview window transitions fire their events.
+  ---@param fn fun() Preview or restore operation.
+  local function without_visit(fn)
+    local disabled = vim.g.minivisits_disable
+    vim.g.minivisits_disable = true
+    local ok, err = xpcall(fn, debug.traceback)
+    vim.g.minivisits_disable = disabled
+    if not ok then
+      error(err)
+    end
+  end
+
+  ---Delete unchanged, hidden preview buffers without touching buffers adopted by the user.
+  ---@param current table Preview session state.
+  local function cleanup(current)
+    for buf, tick in pairs(current.scratch) do
+      if not vim.api.nvim_buf_is_valid(buf) then
+        current.scratch[buf] = nil
+      elseif
+        #vim.fn.win_findbuf(buf) == 0
+        and not vim.bo[buf].buflisted
+        and vim.bo[buf].buftype == "nofile"
+        and vim.api.nvim_buf_get_name(buf) == ""
+        and vim.api.nvim_buf_get_changedtick(buf) == tick
+      then
+        vim.api.nvim_buf_delete(buf, {})
+        current.scratch[buf] = nil
+      end
+    end
+  end
+
   ---Restore the saved buffer and view when the displayed buffer is safe to replace.
-  ---@param current {win: integer, buf: integer, view: table}
+  ---@param current table Preview session state.
   local function restore_view(current)
     if not vim.api.nvim_win_is_valid(current.win) or not vim.api.nvim_buf_is_valid(current.buf) then
       vim.notify("Cannot restore minibuffer preview: original window or buffer no longer exists", vim.log.levels.WARN)
@@ -133,9 +146,11 @@ function M.attach(opts, resolve, target_window)
       vim.notify("Cannot restore minibuffer preview: displayed buffer is modified or unsafe", vim.log.levels.WARN)
       return
     end
-    vim.api.nvim_win_set_buf(current.win, current.buf)
-    vim.api.nvim_win_call(current.win, function()
-      vim.fn.winrestview(current.view)
+    without_visit(function()
+      vim.api.nvim_win_set_buf(current.win, current.buf)
+      vim.api.nvim_win_call(current.win, function()
+        vim.fn.winrestview(current.view)
+      end)
     end)
   end
 
@@ -145,7 +160,13 @@ function M.attach(opts, resolve, target_window)
     state = nil
     generation = generation + 1
     if current then
-      restore_view(current)
+      local ok, err = xpcall(function()
+        restore_view(current)
+      end, debug.traceback)
+      cleanup(current)
+      if not ok then
+        error(err)
+      end
     end
   end
 
@@ -166,13 +187,16 @@ function M.attach(opts, resolve, target_window)
         if not vim.api.nvim_win_is_valid(current.win) then
           return
         end
-        local buf, line = resolve(item)
-        if not buf then
+        local target, line = resolve(item)
+        if not target then
           return
         end
+        local buf = type(target) == "number" and target or -1
+        local loaded = buf ~= -1 and vim.api.nvim_buf_is_loaded(buf)
         local shown = vim.api.nvim_win_get_buf(current.win)
         if
-          shown ~= buf and (vim.bo[shown].modified or vim.bo[shown].bufhidden ~= "" or vim.bo[buf].bufhidden ~= "")
+          shown ~= buf
+          and (vim.bo[shown].modified or vim.bo[shown].bufhidden ~= "" or (loaded and vim.bo[buf].bufhidden ~= ""))
         then
           if not current.warned then
             vim.notify("Minibuffer preview skipped: displayed buffer is modified or unsafe", vim.log.levels.WARN)
@@ -180,16 +204,74 @@ function M.attach(opts, resolve, target_window)
           end
           return
         end
-        vim.fn.bufload(buf)
-        vim.api.nvim_win_set_buf(current.win, buf)
-        local count = vim.api.nvim_buf_line_count(buf)
-        vim.api.nvim_win_set_cursor(current.win, { math.max(1, math.min(line or 1, count)), 0 })
-        vim.api.nvim_win_call(current.win, function()
-          vim.cmd("normal! zz")
+        if not loaded then
+          local path = type(target) == "string" and target or vim.api.nvim_buf_get_name(buf)
+          local stat, stat_err = vim.uv.fs_stat(path)
+          if not stat then
+            error("Cannot stat " .. path .. ": " .. stat_err)
+          end
+          if stat.type ~= "file" then
+            error("Cannot preview non-file: " .. path)
+          end
+          local file, open_err = io.open(path, "r")
+          if not file then
+            error("Cannot open " .. path .. ": " .. open_err)
+          end
+          local data, read_err = file:read(max_preview_bytes + 1)
+          local closed, close_err = file:close()
+          if read_err then
+            error("Cannot read " .. path .. ": " .. read_err)
+          end
+          if not closed then
+            error("Cannot close " .. path .. ": " .. close_err)
+          end
+          data = data or ""
+          -- shortcut: skip files over 1 MiB; use asynchronous range reads to preview large files.
+          if #data > max_preview_bytes then
+            restore_view(current)
+            vim.notify("Minibuffer preview skipped: file exceeds 1 MiB: " .. path, vim.log.levels.WARN)
+            return
+          end
+          local lines = vim.split(data:gsub("^\239\187\191", ""), "\n", { plain = true })
+          if #lines > 1 and lines[#lines] == "" then
+            table.remove(lines)
+          end
+          for i, text in ipairs(lines) do
+            lines[i] = text:gsub("\r$", "")
+          end
+          local ft = vim.filetype.match({ filename = path })
+          buf = vim.api.nvim_create_buf(false, true)
+          current.scratch[buf] = vim.api.nvim_buf_get_changedtick(buf)
+          vim.bo[buf].bufhidden = ""
+          vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+          current.scratch[buf] = vim.api.nvim_buf_get_changedtick(buf)
+          vim.bo[buf].modifiable = false
+          if ft then
+            -- Setting filetype would run LSP and ftplugin autocmds on the scratch buffer.
+            vim.bo[buf].syntax = ft
+            local lang = vim.treesitter.language.get_lang(ft) or ft
+            if #vim.api.nvim_get_runtime_file("parser/" .. lang .. ".*", false) > 0 then
+              vim.treesitter.start(buf, lang)
+            end
+          end
+        end
+        without_visit(function()
+          vim.api.nvim_win_set_buf(current.win, buf)
+          local count = vim.api.nvim_buf_line_count(buf)
+          vim.api.nvim_win_set_cursor(current.win, { math.max(1, math.min(line or 1, count)), 0 })
+          vim.api.nvim_win_call(current.win, function()
+            vim.cmd("normal! zz")
+          end)
         end)
+      end, debug.traceback)
+      local cleaned, cleanup_err = xpcall(function()
+        cleanup(current)
       end, debug.traceback)
       if not ok then
         vim.notify("Minibuffer preview failed: " .. err, vim.log.levels.ERROR)
+      end
+      if not cleaned then
+        vim.notify("Minibuffer preview cleanup failed: " .. cleanup_err, vim.log.levels.ERROR)
       end
     end, debounce_ms)
   end
@@ -207,7 +289,7 @@ function M.attach(opts, resolve, target_window)
     local active = require("minibuffer").get_active_window()
     local win = target_window and target_window(active) or active
     if win and vim.api.nvim_win_is_valid(win) then
-      state = { win = win, buf = vim.api.nvim_win_get_buf(win), session = current_session }
+      state = { win = win, buf = vim.api.nvim_win_get_buf(win), session = current_session, scratch = {} }
       state.view = vim.api.nvim_win_call(win, vim.fn.winsaveview)
     else
       vim.notify("Minibuffer preview window no longer exists", vim.log.levels.WARN)
@@ -238,196 +320,492 @@ function M.attach(opts, resolve, target_window)
   return opts
 end
 
----Find a buffer for a path or add an unlisted buffer without loading it.
----@param path string
----@return integer bufnr
+---Find an existing buffer for a path without creating or loading one.
+---@param path string File path.
+---@return integer|string target Existing buffer or the original path.
 function M.buffer(path)
-  local existing = vim.fn.bufnr(path)
-  if existing ~= -1 then
-    return existing
+  local buf = vim.fn.bufnr(path)
+  if buf ~= -1 and vim.api.nvim_buf_get_name(buf) == vim.fn.fnamemodify(path, ":p") then
+    return buf
   end
-  local buf = vim.fn.bufadd(path)
-  vim.bo[buf].buflisted = false
-  return buf
+  return path
 end
 
----Run an fff integration with previews in the active window.
----@param kind 'file_search'|'content_search'
----@param opts? (minibuffer.integrations.FFFindOpts|minibuffer.integrations.FFFGrepOpts)&{initial_query?: string}
-function M.fff(kind, opts)
-  opts = opts or {}
-  local cwd = vim.fn.fnamemodify(opts.cwd or vim.fn.getcwd(), ":p")
+---Run a built-in picker with live previews and syntax-highlighted grep results.
+---Press Ctrl-Space to fuzzy-filter the currently shown results; repeat to narrow further.
+---Refinement resets the query and marks, cannot be undone, and does not search newly added files.
+---@param kind 'files'|'live-grep' Built-in picker name.
+---@param initial_query? string Initial grep query.
+function M.builtin(kind, initial_query)
+  local cwd = vim.fn.getcwd()
   local minibuffer = require("minibuffer")
   local select = minibuffer.select
-  minibuffer.select = function(selection, force)
-    local format = selection.format_fn
-    local highlights = setmetatable({}, { __mode = "k" })
-    ---Prepend a file or directory icon to an FFF result.
-    ---@param item table? FFF result.
-    ---@return table[] segments Formatted result segments.
-    selection.format_fn = function(item)
-      local segments = format(item)
-      if item then
-        segments[1].text = M.shorten_path(item.relative_path)
-        local icon, hl = require("mini.icons").get(item.is_dir and "directory" or "file", item.relative_path)
-        table.insert(segments, 1, { text = icon .. " ", hl = hl })
-        if kind == "content_search" then
-          if not highlights[item] then
-            highlights[item] = match_highlights(
-              M.grep_highlights(item.line_content, item.relative_path),
-              not item.is_binary_content and item.match_ranges or nil
-            )
+  minibuffer.select = function(opts, force)
+    local filter, start, footer = opts.filter_fn, opts.on_start, opts.footer_fn
+    local refined, session, completed_input
+    local cached_input, match_cache, search, wrapped_session, resume_search
+    local candidates, project_loading, project_callback
+    local visit_bonus = {}
+    local refinement_count = 0
+
+    ---Combine listed file buffers, readable recent files and project files, preserving source order.
+    ---@param files string[] Project paths relative to cwd.
+    ---@return string[] paths Deduplicated paths within cwd.
+    local function file_candidates(files)
+      local paths, seen = {}, {}
+      local root = vim.fs.normalize(cwd, { plain = true })
+      local root_prefix = root == "/" and root or root .. "/"
+      ---Add an in-cwd path once using its normalized absolute name as the identity.
+      ---@param path string File path, absolute or relative to cwd.
+      ---@return string? relative Path relative to cwd, or nil if outside it.
+      local function add(path)
+        local absolute =
+          vim.fs.normalize(path:sub(1, 1) == "/" and path or vim.fs.joinpath(cwd, path), { plain = true })
+        if absolute:sub(1, #root_prefix) ~= root_prefix then
+          return nil
+        end
+        if seen[absolute] then
+          return seen[absolute]
+        end
+        local relative = absolute:sub(#root_prefix + 1)
+        seen[absolute] = relative
+        paths[#paths + 1] = relative
+        return relative
+      end
+      -- Put visits first so the empty query needs no sort.
+      for rank, path in ipairs(require("mini.visits").list_paths(cwd)) do
+        if vim.fn.filereadable(path) == 1 then
+          local relative = add(path)
+          if relative then
+            -- Vim fuzzy scores commonly differ by 5 per path byte; cap the bonus at two bytes.
+            visit_bonus[relative] = 10 / math.sqrt(rank)
           end
-          segments[3] = { text = ": ", hl = "Comment" }
-          vim.list_extend(segments, highlights[item])
         end
       end
-      return segments
-    end
-    local fetch, start, close = selection.fetch_fn, selection.on_start, selection.on_close
-    local session
-    local mode = opts.mode or "regex"
-    local initial_query = opts.initial_query
-    local page, resuming
-    if kind == "content_search" then
-      ---Show the search mode and whether more results can be loaded.
-      ---@param ctx table Select session context.
-      ---@return table[] footer Footer segments.
-      selection.footer_fn = function(ctx)
-        local more = page and page.offset ~= 0 and " C-l load more" or ""
-        return {
-          { #ctx.items .. " items, " .. mode .. " mode", "Normal" },
-          { more .. " C-t toggle-mode, C-x toggle, C-a toggle-all, C-y accept, C-n next, C-p prev", "Comment" },
-        }
-      end
-    end
-    ---Release cached result highlights when the picker closes.
-    selection.on_close = function()
-      highlights = setmetatable({}, { __mode = "k" })
-      if close then
-        close()
-      end
-    end
-    ---Capture the active session for fetch cancellation.
-    ---@param current table Active select session.
-    ---@param keyset function Session keymap setter.
-    selection.on_start = function(current, keyset)
-      session = current
-      if start then
-        start(current, keyset)
-      end
-      if kind == "content_search" then
-        if initial_query then
-          current._input = initial_query
-          initial_query = nil
+      for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+        local name = vim.api.nvim_buf_get_name(buf)
+        if vim.bo[buf].buflisted and vim.bo[buf].buftype == "" and name ~= "" then
+          add(name)
         end
-        if page then
-          resuming = true
-          current:refresh_results()
-          resuming = false
+      end
+      for _, path in ipairs(vim.v.oldfiles) do
+        if path:sub(1, 2) == "~/" then
+          path = vim.env.HOME .. path:sub(2)
         end
-        keyset("i", "<C-t>", function()
-          local modes = { plain = "regex", regex = "fuzzy", fuzzy = "plain" }
-          mode = modes[mode]
-          current:refresh_results()
-          current:render()
-        end)
-        keyset("i", "<C-l>", function()
-          if page and page.offset ~= 0 and not page.loading then
-            page.load()
+        local absolute =
+          vim.fs.normalize(path:sub(1, 1) == "/" and path or vim.fs.joinpath(cwd, path), { plain = true })
+        if absolute:sub(1, #root_prefix) == root_prefix and vim.fn.filereadable(absolute) == 1 then
+          add(absolute)
+        end
+      end
+      for _, path in ipairs(files) do
+        if path:sub(1, 1) == "/" or path:match("^%.?%./") or path:match("/%.?%./") then
+          add(path)
+        else
+          local absolute = root_prefix .. path
+          if not seen[absolute] then
+            seen[absolute] = path
+            paths[#paths + 1] = path
           end
+        end
+      end
+      return paths
+    end
+
+    ---Fetch project files once per picker and deliver the latest pending request.
+    ---@param cb fun(items: string[]|nil, err: string|nil) Result callback.
+    local function fetch_files(cb)
+      if candidates then
+        cb(candidates)
+        return
+      end
+      project_callback = cb
+      if project_loading then
+        return
+      end
+      project_loading = true
+      local ok, err = pcall(vim.system, { "rg", "--files", "--hidden", "--color", "never", "-g", "!.git" }, {
+        cwd = cwd,
+        text = true,
+      }, function(result)
+        vim.schedule(function()
+          project_loading = false
+          local message
+          if result.signal ~= 0 or (result.code ~= 0 and result.code ~= 1) then
+            message = result.stderr ~= "" and result.stderr
+              or ("exit code " .. result.code .. ", signal " .. result.signal)
+          else
+            candidates = file_candidates(vim.split(result.stdout, "\n", { trimempty = true }))
+          end
+          project_callback(candidates, message)
         end)
+      end)
+      if not ok then
+        project_loading = false
+        cb(nil, tostring(err))
       end
     end
-    ---Delay FFF searches until input stops changing.
+
+    ---Cancel the active grep and invalidate its pending batches and debounce.
+    local function cancel_search()
+      local previous = search
+      search = nil
+      if previous and previous.proc then
+        previous.proc:close()
+      end
+    end
+
+    ---Stream ripgrep results into the current select session in batches.
     ---@param input string Search query.
-    ---@param cb fun(items: table[]|nil, err: string|nil) Result callback.
-    selection.fetch_fn = function(input, cb)
-      local current = session
-      local generation = current._fetch_generation
-      local previous = resuming and page and page.input == input and #page.items > 0 and page or nil
-      local index, scroll, selected = current._current_index, current._scroll_offset, current._selected_indices
-      page = nil
-      cb(previous and previous.items or {})
-      if previous and index > 0 then
-        current._current_index, current._scroll_offset, current._selected_indices = index, scroll, selected
+    ---@param cb fun(items: table[]|nil, err: string|nil)|nil Result callback; nil keeps resumed items and marks.
+    local function stream_grep(input, cb)
+      cancel_search()
+      completed_input = input
+      if cb then
+        cb({})
       end
-      if kind == "content_search" then
-        local search = previous or { input = input, offset = 0, loading = false, items = {} }
-        search.loading = false
-        page = search
-        ---Load one page on the next event loop turn, discarding stale searches.
-        function search.load()
-          search.loading = true
+      if input == "" then
+        return
+      end
+
+      local current = { pending = {}, remainder = "", scheduled = false }
+      local seen
+      if not cb then
+        seen = {}
+        for _, item in ipairs(session._items) do
+          seen[string.format("%s:%d:%d:%s", item.file, item.line, item.col, item.text)] = true
+        end
+      end
+      search = current
+      local generation = session._fetch_generation
+
+      ---Append a batch without resetting the selection and marks on each update.
+      local function flush()
+        current.scheduled = false
+        if search ~= current or session._closed or session._fetch_generation ~= generation then
+          return
+        end
+        local pending = current.pending
+        current.pending = {}
+        if #pending == 0 then
+          return
+        end
+        -- The public fetch callback resets selection and marks on every call, so batches use session internals.
+        vim.list_extend(session._items, pending)
+        if session._current_index == 0 then
+          session._current_index = 1
+        end
+        session:render()
+      end
+
+      ---Queue complete ripgrep output lines for the next display batch.
+      ---@param data string Raw stdout chunk.
+      local function queue(data)
+        local text = current.remainder .. data
+        local pos = 1
+        while true do
+          local last = text:find("\n", pos, true)
+          if not last then
+            break
+          end
+          local record = text:sub(pos, last - 1):gsub("\r$", "")
+          local file, line, col, content = record:match("^(.-):(%d+):(%d+):(.*)$")
+          if file then
+            if not seen or not seen[record] then
+              current.pending[#current.pending + 1] =
+                { file = file, line = tonumber(line), col = tonumber(col), text = content }
+            end
+          end
+          pos = last + 1
+        end
+        current.remainder = text:sub(pos)
+        if #current.pending > 0 and not current.scheduled then
+          current.scheduled = true
+          vim.defer_fn(flush, 50)
+        end
+      end
+
+      vim.defer_fn(function()
+        if search ~= current or session._closed or session._fetch_generation ~= generation then
+          return
+        end
+        local cmd = {
+          "rg",
+          "--with-filename",
+          "--line-number",
+          "--column",
+          "--no-heading",
+          "--color=never",
+          "--no-config",
+          "--smart-case",
+          "--hidden",
+          "-g",
+          "!**/.git/**",
+          "--line-buffered",
+          "--",
+          input,
+        }
+        local ok, proc = pcall(vim.system, cmd, {
+          cwd = cwd,
+          text = true,
+          stdout = function(err, data)
+            if err then
+              current.read_error = err
+            elseif data then
+              queue(data)
+            end
+          end,
+        }, function(result)
+          current.proc = nil
           vim.schedule(function()
-            if current._closed or current._fetch_generation ~= generation or page ~= search then
+            if search ~= current or session._closed or session._fetch_generation ~= generation then
               return
             end
-            local offset = search.offset
-            local ok, result = xpcall(function()
-              return require("fff").content_search(input, {
-                cwd = cwd,
-                mode = mode,
-                smart_case = opts.smart_case,
-                file_offset = offset,
-                max_matches_per_file = 0,
-              })
-            end, debug.traceback)
-            search.loading = false
-            if not ok then
-              vim.notify("FFF search failed: " .. result, vim.log.levels.ERROR)
-              return
+            if current.remainder ~= "" then
+              queue("\n")
             end
-            if result.regex_fallback_error then
-              vim.notify("FFF regex fallback: " .. result.regex_fallback_error, vim.log.levels.WARN)
-            end
-            search.offset = result.next_file_offset
-            if search.offset ~= 0 and search.offset <= offset then
-              search.offset = 0
-              vim.notify("FFF pagination stopped: file offset did not advance", vim.log.levels.ERROR)
-            end
-            vim.list_extend(search.items, result.items)
-            -- The select callback resets navigation and multi-selection; preserve them when appending.
-            local index, scroll, selected = current._current_index, current._scroll_offset, current._selected_indices
-            cb(search.items)
-            if offset ~= 0 and index > 0 then
-              current._current_index, current._scroll_offset, current._selected_indices = index, scroll, selected
+            flush()
+            search = nil
+            if current.read_error or result.signal ~= 0 or (result.code ~= 0 and result.code ~= 1) then
+              local message = current.read_error or result.stderr
+              if not message or message == "" then
+                message = "exit code " .. result.code .. ", signal " .. result.signal
+              end
+              vim.notify("Live grep failed: " .. message, vim.log.levels.ERROR)
             end
           end)
+        end)
+        if ok then
+          current.proc = proc
+        else
+          search = nil
+          vim.notify("Could not start live grep: " .. tostring(proc), vim.log.levels.ERROR)
         end
-        if not previous then
-          vim.defer_fn(function()
-            if not current._closed and current._fetch_generation == generation and page == search then
-              search.load()
-            end
-          end, debounce_ms)
-        end
+      end, 100)
+    end
+
+    opts.fetch_fn = function(input, cb)
+      if refined then
+        cb(refined)
+      elseif kind == "live-grep" then
+        stream_grep(input, cb)
       else
-        vim.defer_fn(function()
-          if current._closed or current._fetch_generation ~= generation then
-            return
+        local generation = session._fetch_generation
+        completed_input = nil
+        fetch_files(function(items, err)
+          if not session._closed and session._fetch_generation == generation then
+            if err then
+              vim.notify("File search failed: " .. err, vim.log.levels.ERROR)
+            else
+              completed_input = input
+            end
           end
-          local ok, err = xpcall(function()
-            fetch(input, cb)
-          end, debug.traceback)
-          if not ok then
-            vim.notify("FFF search failed: " .. err, vim.log.levels.ERROR)
-            cb({})
-          end
-        end, debounce_ms)
+          cb(items, err)
+        end)
       end
     end
-    M.attach(selection, function(item)
-      local path = vim.fs.joinpath(cwd, item.relative_path)
-      if vim.fn.isdirectory(path) == 1 then
-        return nil
+    opts.filter_fn = function(ctx)
+      if kind == "files" then
+        if ctx.input == "" then
+          return ctx.items
+        end
+        local result = vim.fn.matchfuzzypos(ctx.items, ctx.input)
+        local matches, scores = result[1], result[3]
+        local visited = {}
+        for i, path in ipairs(matches) do
+          local bonus = visit_bonus[path]
+          if bonus then
+            visited[#visited + 1] = { index = i, score = scores[i] + bonus }
+          end
+        end
+        if #visited == 0 then
+          return matches
+        end
+        table.sort(visited, function(a, b)
+          return a.score > b.score or (a.score == b.score and a.index < b.index)
+        end)
+        local ordered, next_match, next_visit = {}, 1, 1
+        while next_match <= #matches or next_visit <= #visited do
+          while next_match <= #matches and visit_bonus[matches[next_match]] do
+            next_match = next_match + 1
+          end
+          local visit = visited[next_visit]
+          if
+            visit
+            and (
+              next_match > #matches
+              or visit.score > scores[next_match]
+              or (visit.score == scores[next_match] and visit.index < next_match)
+            )
+          then
+            ordered[#ordered + 1] = matches[visit.index]
+            next_visit = next_visit + 1
+          elseif next_match <= #matches then
+            ordered[#ordered + 1] = matches[next_match]
+            next_match = next_match + 1
+          end
+        end
+        return ordered
       end
-      return M.buffer(path), item.line_number
+      if not refined then
+        return filter(ctx)
+      end
+      if ctx.input == "" then
+        return ctx.items
+      end
+      local candidates = vim.tbl_map(function(item)
+        return { item = item, text = string.format("%s:%d:%d: %s", item.file, item.line, item.col, item.text) }
+      end, ctx.items)
+      return vim.tbl_map(function(candidate)
+        return candidate.item
+      end, vim.fn.matchfuzzy(candidates, ctx.input, { key = "text" }))
+    end
+    opts.footer_fn = function(ctx)
+      local segments = footer(ctx)
+      local refinement = refinement_count > 0 and " (stage " .. refinement_count .. ")" or ""
+      segments[#segments + 1] = { " C-Space refine" .. refinement, "Comment" }
+      return segments
+    end
+    opts.on_start = function(current, keyset)
+      session = current
+      if kind == "live-grep" and wrapped_session ~= session then
+        wrapped_session = session
+        local close = session.close
+        ---Stop streaming as soon as the picker closes, before asynchronous cleanup.
+        ---@param self minibuffer.core.SelectSession
+        session.close = function(self, ...)
+          if not self._closed then
+            resume_search = search ~= nil
+          end
+          cancel_search()
+          return close(self, ...)
+        end
+      end
+      if kind == "live-grep" and initial_query then
+        session._input = initial_query
+        initial_query = nil
+      end
+      if start then
+        start(session, keyset)
+      end
+      if kind == "files" and session._loading and #session._items > 0 then
+        session:refresh_results()
+      end
+      if resume_search then
+        resume_search = false
+        if not refined and #session._items > 0 then
+          stream_grep(session._input, nil)
+        end
+      end
+      keyset("i", "<C-Space>", function()
+        if kind == "files" and (session._loading or (not refined and completed_input ~= session._input)) then
+          vim.notify("Wait for successful search results before refining", vim.log.levels.INFO)
+          return
+        end
+        if kind == "live-grep" then
+          cancel_search()
+        end
+        refined = vim.list_extend({}, session:get_ctx().items)
+        refinement_count = refinement_count + 1
+        cached_input, match_cache = nil, nil
+        session._input = ""
+        vim.api.nvim_buf_set_lines(session._entry.buf, 0, -1, false, { session.prompt })
+        session:refresh_results()
+      end)
+    end
+    local format = opts.format_fn
+    if kind == "live-grep" then
+      local highlights = setmetatable({}, { __mode = "k" })
+      opts.format_fn = function(item, shortened)
+        local segments = {
+          { text = string.format("%s:%d:%d: ", shortened, item.line, item.col), hl = "MinibufferPath" },
+        }
+        if not highlights[item] then
+          highlights[item] = M.grep_highlights(item.text, item.file)
+        end
+        vim.list_extend(segments, highlights[item])
+        return segments
+      end
+    end
+    local base_format = kind == "live-grep" and opts.format_fn or format
+    opts.format_fn = function(item)
+      local path = kind == "files" and item or item.file
+      local shortened = M.shorten_path(path)
+      local segments = base_format(kind == "files" and shortened or item, shortened)
+      local input = session._input
+      if input == "" or (kind == "live-grep" and not refined and completed_input ~= input) then
+        return segments
+      end
+      if cached_input ~= input then
+        cached_input, match_cache = input, {}
+      end
+      if not match_cache[item] then
+        local text = kind == "files" and item
+          or string.format("%s:%d:%d: %s", item.file, item.line, item.col, item.text)
+        local ranges = {}
+        if kind == "live-grep" and not refined then
+          -- Only literal ASCII queries are highlighted; ripgrep owns regex matching.
+          if not input:find("[^a-zA-Z0-9_ ]") then
+            local haystack = input:find("[A-Z]") and item.text or item.text:lower()
+            local needle = input:find("[A-Z]") and input or input:lower()
+            local offset = #text - #item.text - #path + #shortened
+            local start = 1
+            while true do
+              local first, last = haystack:find(needle, start, true)
+              if not first then
+                break
+              end
+              ranges[#ranges + 1] = { offset + first - 1, offset + last }
+              start = last + 1
+            end
+          end
+        else
+          local positions = vim.fn.matchfuzzypos({ text }, input)[2][1] or {}
+          -- Map original path bytes to visible bytes; hidden directory characters have no mapping.
+          local original_parts = vim.split(path, "/", { plain = true })
+          local display_parts = vim.split(shortened, "/", { plain = true })
+          local mapping, original_offset, display_offset = {}, 0, 0
+          for i, part in ipairs(original_parts) do
+            local visible = #display_parts[i]
+            for byte = 0, visible - 1 do
+              mapping[original_offset + byte] = display_offset + byte
+            end
+            original_offset = original_offset + #part
+            display_offset = display_offset + visible
+            if i < #original_parts then
+              mapping[original_offset] = display_offset
+              original_offset, display_offset = original_offset + 1, display_offset + 1
+            end
+          end
+          for _, position in ipairs(positions) do
+            local first, last = vim.fn.byteidx(text, position), vim.fn.byteidx(text, position + 1)
+            local displayed = first >= #path and first - #path + #shortened or mapping[first]
+            if displayed then
+              ranges[#ranges + 1] = { displayed, displayed + last - first }
+            end
+          end
+        end
+        match_cache[item] = match_highlights(segments, ranges)
+      end
+      return match_cache[item]
+    end
+    M.attach(opts, function(item)
+      local path = kind == "files" and item or item.file
+      return M.buffer(vim.fs.joinpath(cwd, path)), kind == "live-grep" and item.line or nil
     end)
-    return select(selection, force)
+    if kind == "live-grep" then
+      local change, last_input, last_item = opts.on_change
+      opts.on_change = function(input, item)
+        if input ~= last_input or item ~= last_item then
+          last_input, last_item = input, item
+          change(input, item)
+        end
+      end
+    end
+    return select(opts, force)
   end
   local ok, err = xpcall(function()
-    require("minibuffer.integrations.fff")[kind](opts)
+    require("minibuffer.builtin." .. kind)({ cwd = cwd })
   end, debug.traceback)
   minibuffer.select = select
   if not ok then

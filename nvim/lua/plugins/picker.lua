@@ -2,24 +2,15 @@ if vim.g.vscode then
   return
 end
 
-Config.on_packchanged("fff", { "install", "update" }, function()
-  require("fff.download").download_or_build_binary()
-end, "Build fff native library")
-
-vim.pack.add({ Config.gh("dmtrKovalenko/fff") })
-
 local map = vim.keymap.set
 map("n", "<leader><leader>", function()
-  require("utils.minibuffer-preview").fff("file_search", {})
+  require("utils.minibuffer-preview").builtin("files")
 end, { desc = "Find files" })
 map("n", "<leader>/", function()
-  require("utils.minibuffer-preview").fff("content_search", {})
+  require("utils.minibuffer-preview").builtin("live-grep")
 end, { desc = "Live Grep" })
 map("n", "<leader>sw", function()
-  require("utils.minibuffer-preview").fff(
-    "content_search",
-    { mode = "plain", initial_query = vim.fn.expand("<cword>") }
-  )
+  require("utils.minibuffer-preview").builtin("live-grep", vim.fn.expand("<cword>"))
 end, { desc = "Search current word" })
 map("n", "<leader>sr", function()
   require("minibuffer").resume(true)
