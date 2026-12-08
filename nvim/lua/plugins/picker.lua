@@ -27,6 +27,31 @@ end, { desc = "Resume" })
 map("n", "<leader>sm", function()
   require("minibuffer.builtin.marks")()
 end, { desc = "Marks" })
+
+---Browse keymaps from the current buffer; selecting a mapping does not execute it.
+local function keymaps()
+  local opts = require("snacks.picker.config.sources").keymaps
+  local maps = require("snacks.picker.source.vim").keymaps(opts)
+  local items = {}
+  for _, entry in ipairs(maps) do
+    local km = entry.item
+    items[#items + 1] = { label = string.format("%s  %s  %s", km.mode, km.lhs, km.desc or km.rhs or "") }
+  end
+  require("minibuffer").select({
+    prompt = "Keymaps (view only): ",
+    fetch_fn = function(_, cb)
+      cb(items)
+    end,
+    format_fn = function(item)
+      return { { text = item.label, hl = "Normal" } }
+    end,
+    filter_fn = function(ctx)
+      return ctx.input == "" and ctx.items or vim.fn.matchfuzzy(ctx.items, ctx.input, { key = "label" })
+    end,
+  })
+end
+
+map("n", "<leader>sk", keymaps, { desc = "Keymaps (view only)" })
 map("n", "<leader>sd", function()
   require("minibuffer.builtin.diagnostics")({ scope = "buffer" })
 end, { desc = "Diagnostics" })

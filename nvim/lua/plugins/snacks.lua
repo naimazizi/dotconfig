@@ -73,6 +73,7 @@ Config.now(function()
     scope = { enabled = true },
     scratch = { enabled = true },
     scroll = { enabled = true },
+    statuscolumn = { enabled = true, folds = { open = true } },
     terminal = { enabled = true },
     zen = {
       enabled = true,

@@ -182,8 +182,6 @@ Config.now(function()
 
     require("mini.tabline").setup({})
 
-    require("mini.statuscolumn").setup()
-
     require("mini.statusline").setup({
       content = {
         active = require("utils.statusline").active,

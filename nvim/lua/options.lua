@@ -81,6 +81,7 @@ opt.mouse = "a" -- Enable mouse support
 opt.modifiable = true -- Allow buffer modifications
 
 -- Folding settings (foldexpr/foldlevel overridden by nvim-origami when loaded)
+opt.foldcolumn = "1"
 opt.foldmethod = "expr"
 opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 opt.foldlevel = 99
