@@ -259,6 +259,10 @@ Config.disabled(function()
 end)
 
 Config.now(function()
+  if not vim.env.MERCURY_AI_TOKEN or vim.env.MERCURY_AI_TOKEN == "" then
+    return
+  end
+
   local ignored_patterns = vim.tbl_map(vim.fn.glob2regpat, {
     "*.min.js",
     "*.min.css",
