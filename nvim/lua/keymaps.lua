@@ -59,8 +59,7 @@ end, { desc = "Select child treesitter node or inner incremental lsp selections"
 map("n", "Q", "<Nop>", { desc = "Reserved for macro playback" })
 map("n", "<A-d>", "Q", { noremap = true, desc = "Multicursor add cursor" })
 
--- ClearCursors command is defined once in autocmds.lua; reuse it here.
-map("n", "<A-r>", "<cmd>ClearCursors<cr>", { noremap = true, desc = "Multicursor clear All cursor" })
+map("n", "<A-r>", "<cmd>ClearCursors<cr>", { noremap = true, desc = "End multicursor session" })
 
 --- Place a cursor and then perform a motion
 --- @param opts? {visual_mode?: boolean}
@@ -123,6 +122,15 @@ if not vim.g.vscode then
   end, { desc = "Next diagnostic" })
 
   -- Quickfix / location list (LazyVim-ish)
+  map("x", "<leader>aq", function()
+    local first, last = math.min(vim.fn.line("v"), vim.fn.line(".")), math.max(vim.fn.line("v"), vim.fn.line("."))
+    local bufnr = vim.api.nvim_get_current_buf()
+    local items = {}
+    for lnum = first, last do
+      items[#items + 1] = { bufnr = bufnr, lnum = lnum, text = vim.fn.getline(lnum) }
+    end
+    vim.fn.setqflist(items, "a")
+  end, { desc = "Append selected lines to quickfix" })
   map("n", "[q", "<cmd>cprev<cr>", { silent = true, desc = "Previous quickfix item" })
   map("n", "]q", "<cmd>cnext<cr>", { silent = true, desc = "Next quickfix item" })
   map("n", "[l", "<cmd>lprev<cr>", { silent = true, desc = "Prev location" })
