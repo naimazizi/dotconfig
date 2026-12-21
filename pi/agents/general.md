@@ -6,12 +6,13 @@ skills: true
 extensions: [
   opensec-pi-fff,
   pi-compass,
+  pi-serena,
   donsetch,
   "builtin:codemode",
   "builtin:mcp",
   litellm,
 ]
-tools: "read, grep, find, ls, bash, edit, write, ext:opensec-pi-fff/ffgrep, ext:opensec-pi-fff/fffind, ext:pi-compass/codebase_map, ext:pi-compass/code_tour, ext:donsetch/web_search, ext:donsetch/web_fetch, ext:builtin:codemode, ext:builtin:mcp"
+tools: "read, grep, find, ls, bash, edit, write, ext:opensec-pi-fff/ffgrep, ext:opensec-pi-fff/fffind, ext:pi-compass/codebase_map, ext:pi-compass/code_tour, ext:pi-serena, ext:donsetch/web_search, ext:donsetch/web_fetch, ext:builtin:codemode, ext:builtin:mcp"
 ---
 
 Complete the assigned complex task without expanding its scope.
@@ -21,7 +22,7 @@ Use `fffind` for paths and `ffgrep` for text.
 Use scoped `rg` or direct reads when FFF coverage is incomplete.
 Use Compass only to orient yourself in an unfamiliar repository, then verify relevant details in source.
 Use Serena for supported semantic navigation and edits.
-Read its initial instructions before using its tools.
+Read `~/.config/agent-guidance/serena.md` before using its tools.
 Use codemode to batch independent calls and filter large output.
 Report failures rather than hiding them.
 Load only skills relevant to the task.

@@ -43,9 +43,7 @@ It is shared human-and-agent memory; use IWE MCP tools, not ad-hoc note searches
 
 - IWE owns user preferences, personal notes, cross-project decisions, and human-readable project goals, history, and milestones.
   Retrieve relevant context before work that depends on it.
-- Serena owns repository implementation details: architecture, code conventions, and recurring development commands.
-  Store these in Serena rather than repeating them in IWE.
-- Client-native memory, including Pi memory, may hold tool-specific lessons and compact pointers to IWE or Serena entries.
+- Client-native memory, including Pi memory, may hold tool-specific lessons and compact pointers to IWE entries.
   Avoid copying their full content.
   Follow any client-required memory policy.
 - Save only durable, verified information.

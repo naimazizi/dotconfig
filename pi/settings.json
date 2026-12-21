@@ -21,7 +21,8 @@
     "npm:pi-open-tui",
     "npm:pi-x-ide",
     "npm:donsetch",
-    "npm:pi-vim-editor"
+    "npm:pi-vim-editor",
+    "npm:@bacnh85/pi-serena"
   ],
   "collapseChangelog": true,
   "quietStartup": true,
