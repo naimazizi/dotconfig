@@ -93,6 +93,24 @@ xargs ya pkg add <~/.config/yazi/plugins.txt
 xargs -I{} herdr plugin install {} --yes <~/.config/herdr/plugins.txt
 ```
 
+## Exclude Pi changelog state from commits
+
+Run these commands once in each checkout.
+They require `jq` and `oxfmt` on Git's `PATH`.
+The filter keeps Pi's generated changelog state in the working file but removes it from staged `pi/settings.json` content.
+Other settings remain tracked.
+
+```bash
+cd ~/.config
+git config --local filter.pi-settings.clean "bash -o pipefail -c 'jq \"del(.lastChangelogVersion, .extensionChangelogVersions)\" | oxfmt --stdin-filepath=pi/settings.json'"
+git config --local filter.pi-settings.required true
+printf '/pi/settings.json filter=pi-settings\n' >>.git/info/attributes
+```
+
+The attributes file and filter configuration are local to the checkout.
+If either command is unavailable or the JSON is invalid, staging fails.
+The filter formats the staged JSON with `oxfmt`.
+
 # VScodium (Sync setting)
 
 ```yaml
@@ -110,16 +128,13 @@ repository:
 ln -s "~/.config/amethyst/Layouts/center_or_tall.js" "~/Library/Application Support/Amethyst/Layouts/center_or_tall.js
 ```
 
-## OpenSpec and Plannotator
+## OpenSpec
 
-Install the CLIs on macOS or Linux:
+Install the CLI on macOS or Linux:
 
 ```bash
 brew install openspec
-curl -fsSL https://plannotator.ai/install.sh | bash
-
 openspec --version
-plannotator --version
 ```
 
 Initialize OpenSpec in each project and select Pi when prompted:
@@ -133,9 +148,7 @@ Create and review a change in Pi-Bolt:
 
 ```text
 /skill:openspec-propose Describe the change
-/openspec-review <change-name>
 ```
 
-`/openspec-review` opens the change artifacts in Plannotator on request.
+Review the generated artifacts in Pi or your editor.
 After review, run `/skill:openspec-apply-change <change-name>` to implement the tasks, then `/skill:openspec-archive-change <change-name>` when the work is complete.
-The Plannotator Pi extension is listed in `pi/settings.json`; its standalone CLI and extension are separate installations.

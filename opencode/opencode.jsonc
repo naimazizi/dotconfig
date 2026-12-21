@@ -12,7 +12,7 @@
   "experimental": {
     "background_compaction": true,
   },
-  "plugins": ["@dietrichgebert/ponytail", "@plannotator/opencode@latest"],
+  "plugins": ["@dietrichgebert/ponytail"],
   "agents": {
     "general": {
       "model": "openai/gpt-6-luna",

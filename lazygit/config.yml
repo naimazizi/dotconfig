@@ -261,7 +261,14 @@ quitOnTopLevelReturn: false
 disableStartupPopups: false
 # User-configured commands that can be invoked from within Lazygit
 # See https://github.com/jesseduffield/lazygit/blob/master/docs/Custom_Command_Keybindings.md
-customCommands: []
+customCommands:
+  - key: "<c-y>"
+    context: files
+    description: Generate and copy a Conventional Commit message with Pi
+    loadingText: Generating commit message
+    output: log
+    command: >-
+      bash -o pipefail -c 'message=$(git diff --cached --no-ext-diff | pi-bolt --print --no-session --no-tools "Write a Conventional Commits message for this staged diff. Use type(scope): description, with scope only when useful. Use lowercase and imperative mood. Add a body only when needed. Output only the commit message.") || exit; printf "%s\n" "$message" | pbcopy'
 # See https://github.com/jesseduffield/lazygit/blob/master/docs/Config.md#custom-pull-request-urls
 services: {}
 # What to do when opening Lazygit outside of a git repo.

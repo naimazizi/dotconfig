@@ -12,7 +12,6 @@
   "enableAnalytics": false,
   "packages": [
     "git:github.com/DietrichGebert/ponytail",
-    "npm:@plannotator/pi-extension",
     "npm:@juicesharp/rpiv-ask-user-question",
     "npm:pi-vim",
     "git:github.com/edxeth/pi-auto-session-titles",
@@ -22,7 +21,8 @@
     "npm:pi-x-ide",
     "npm:donsetch",
     "npm:pi-vim-editor",
-    "npm:@bacnh85/pi-serena"
+    "npm:@bacnh85/pi-serena",
+    "npm:pi-lumen-review"
   ],
   "collapseChangelog": true,
   "quietStartup": true,
