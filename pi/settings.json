@@ -22,7 +22,8 @@
     "npm:donsetch",
     "npm:pi-vim-editor",
     "npm:@bacnh85/pi-serena",
-    "npm:pi-lumen-review"
+    "npm:pi-lumen-review",
+    "npm:pi-terminal-visuals"
   ],
   "collapseChangelog": true,
   "quietStartup": true,

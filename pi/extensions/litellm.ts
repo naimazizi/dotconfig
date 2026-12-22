@@ -8,7 +8,7 @@ export default function (pi: ExtensionAPI) {
     if (!baseUrl || !apiKey) throw new Error("LiteLLM endpoint or API key is missing");
     const response = await fetch(`${baseUrl.replace(/\/+$/, "")}/models`, {
       headers: { Authorization: `Bearer ${apiKey}` },
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(2000)]) : AbortSignal.timeout(2000),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(500)]) : AbortSignal.timeout(500),
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
   }

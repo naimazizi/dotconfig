@@ -1,8 +1,5 @@
 {
   "mcpServers": {
-    "gh_grep": {
-      "url": "https://mcp.grep.app"
-    },
     "jupyter": {
       "enabled": false,
       "command": "uvx",

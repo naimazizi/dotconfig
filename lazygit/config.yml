@@ -268,7 +268,7 @@ customCommands:
     loadingText: Generating commit message
     output: log
     command: >-
-      bash -o pipefail -c 'message=$(git diff --cached --no-ext-diff | pi-bolt --print --no-session --no-tools "Write a Conventional Commits message for this staged diff. Use type(scope): description, with scope only when useful. Use lowercase and imperative mood. Add a body only when needed. Output only the commit message.") || exit; printf "%s\n" "$message" | pbcopy'
+      bash -o pipefail -c 'message=$(git diff --cached --no-ext-diff | pi-bolt --print --no-session --no-tools "Write a Conventional Commits message for this staged diff. Use type(scope): description, with scope only when useful. Use lowercase and imperative mood. Add a body only when needed. Output only the commit message.") || exit; if [ "$(uname -s)" = Darwin ]; then printf "%s\n" "$message" | pbcopy; elif [ -n "${WAYLAND_DISPLAY:-}" ]; then printf "%s\n" "$message" | wl-copy; else printf "%s\n" "$message" | xclip -selection clipboard; fi'
 # See https://github.com/jesseduffield/lazygit/blob/master/docs/Config.md#custom-pull-request-urls
 services: {}
 # What to do when opening Lazygit outside of a git repo.
