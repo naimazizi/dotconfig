@@ -57,11 +57,13 @@ Config.now(function()
     all_plugins = package.loaded.lazy == nil,
   })
 
+  local posterpole_colors = require("posterpole.colors").setup("posterpole").colors
   require("posterpole").setup({
     transparent = false,
     dim_inactive = false, -- highlight inactive splits
     custom_groups = {
       posterpole = {
+        TabLineSel = { fg = posterpole_colors.fg, bg = posterpole_colors.black },
         ["@string.documentation"] = { link = "Comment" },
         ["@pythonString"] = { link = "Comment" },
       },

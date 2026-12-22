@@ -98,12 +98,17 @@ end
 M.hooks = {
   pre = {
     write = function()
+      if package.loaded["scope"] then
+        vim.cmd.ScopeSaveState()
+      end
+      vim.api.nvim_exec_autocmds("User", { pattern = "SessionSavePre" })
       save_breakpoints()
       if package.loaded["dap-view"] then
         require("dap-view.vim-sessions").save_state()
       end
     end,
     read = function()
+      vim.g.ScopeState = nil
       vim.g.SessionBreakpoints = nil
       vim.g.DapviewSection = nil
       vim.g.DapviewExprCount = nil
@@ -112,6 +117,9 @@ M.hooks = {
   },
   post = {
     read = function()
+      if package.loaded["scope"] then
+        vim.cmd.ScopeLoadState()
+      end
       close_stale_picker_layouts()
       restore_breakpoints()
       if package.loaded["dap-view"] then

@@ -105,12 +105,6 @@ if not vim.g.vscode then
   -- New buffer
   map("n", "<leader>bn", "<cmd>enew<cr>", { silent = true, desc = "New buffer" })
 
-  -- Switch buffers (barbar.nvim keymap, ported to native :b commands)
-  map("n", "<S-h>", "<cmd>bprevious<cr>", { silent = true, desc = "Buffer Previous" })
-  map("n", "<S-l>", "<cmd>bnext<cr>", { silent = true, desc = "Buffer Next" })
-  map("n", "[b", "<cmd>bprevious<cr>", { silent = true, desc = "Buffer Previous" })
-  map("n", "]b", "<cmd>bnext<cr>", { silent = true, desc = "Buffer Next" })
-
   -- LSP/diagnostics mappings
   map("n", "<leader>cd", vim.diagnostic.open_float, { silent = true, desc = "Line diagnostics" })
   map("n", "<leader>cl", "<cmd>checkhealth vim.lsp<cr>", { silent = true, desc = "Lsp Info" })
@@ -157,7 +151,7 @@ if not vim.g.vscode then
 
   -- Quickfix & Loclist
   map("n", "<leader>bq", "<cmd>copen<cr>", { noremap = true, silent = true, desc = "Quickfix" })
-  map("n", "<leader>bl", "<cmd>lopen<cr>", { noremap = true, silent = true, desc = "Loclist" })
+  map("n", "<leader>bQ", "<cmd>lopen<cr>", { noremap = true, silent = true, desc = "Loclist" })
 end
 
 -- Neovide specific keymap

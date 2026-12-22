@@ -182,8 +182,6 @@ Config.now(function()
     highlighters["hex_color"] = require("mini.hipatterns").gen_highlighter.hex_color()
     require("mini.hipatterns").setup({ highlighters = highlighters })
 
-    require("mini.tabline").setup({})
-
     require("mini.statusline").setup({
       content = {
         active = require("utils.statusline").active,

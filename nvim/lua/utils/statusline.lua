@@ -65,20 +65,6 @@ local function venv_section()
   return "󱔎 " .. vim.fn.fnamemodify(venv_path, ":t")
 end
 
-local function diff_section()
-  local status = vim.b.gitsigns_status_dict
-  if not status or ministatusline().is_truncated(75) then
-    return ""
-  end
-  local parts = {}
-  for _, item in ipairs({ { "added", "+" }, { "changed", "~" }, { "removed", "-" } }) do
-    if status[item[1]] and status[item[1]] > 0 then
-      table.insert(parts, item[2] .. status[item[1]])
-    end
-  end
-  return #parts > 0 and " " .. table.concat(parts, " ") or ""
-end
-
 function M.active()
   local mini = ministatusline()
   local mode, mode_hl = mini.section_mode({ trunc_width = 120 })
@@ -86,8 +72,6 @@ function M.active()
   local macro_slots = recorder and recorder.displaySlots() or ""
   local recording = recorder and recorder.recordingStatus() or ""
   local git = mini.section_git({ trunc_width = 40 })
-  local diff = diff_section()
-  local diagnostics = mini.section_diagnostics({ trunc_width = 75 })
   local filename = mini.section_filename({ trunc_width = math.huge })
   local fileinfo = mini.section_fileinfo({ trunc_width = 120 })
   local lsp = lsp_section({ trunc_width = 75 })
@@ -95,7 +79,7 @@ function M.active()
 
   return mini.combine_groups({
     { hl = mode_hl, strings = { mode } },
-    { hl = "MiniStatuslineDevinfo", strings = { git, diff, diagnostics, overseer_section() } },
+    { hl = "MiniStatuslineDevinfo", strings = { git, overseer_section() } },
     "%<",
     { hl = "MiniStatuslineFilename", strings = { filename, navic_section() } },
     "%=",

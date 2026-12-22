@@ -135,9 +135,9 @@ opt.list = false -- Show some invisible characters (tabs...)
 opt.shiftround = true -- Round indent
 opt.shortmess:append({ W = true, I = true, c = true, C = true })
 
--- session options
+-- Omit no-file and unnamed splits from sessions, including Outline.
 opt.sessionoptions =
-  { "buffers", "curdir", "tabpages", "winsize", "help", "globals", "skiprtp", "folds", "localoptions", "blank" }
+  { "buffers", "curdir", "tabpages", "winsize", "help", "globals", "skiprtp", "folds", "localoptions" }
 
 if vim.g.neovide then
   vim.env.PATH = "/opt/homebrew/bin:" .. vim.env.PATH

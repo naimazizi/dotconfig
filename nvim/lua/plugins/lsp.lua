@@ -8,6 +8,22 @@ vim.pack.add({
   Config.gh("Wansmer/symbol-usage.nvim"),
 })
 
+vim.api.nvim_create_user_command("LspScan", function()
+  if #vim.lsp.get_clients({ method = "workspace/diagnostic" }) > 0 then
+    vim.lsp.buf.workspace_diagnostics()
+  else
+    vim.notify("No active LSP supports workspace diagnostics", vim.log.levels.WARN)
+  end
+
+  local filter = { bufnr = vim.api.nvim_get_current_buf() }
+  for _, feature in ipairs({ vim.lsp.inlay_hint, vim.lsp.codelens }) do
+    if feature.is_enabled(filter) then
+      feature.enable(false, filter)
+      feature.enable(true, filter)
+    end
+  end
+end, { desc = "Scan LSP workspaces and refresh current-buffer inlay hints and code lenses" })
+
 Config.on_event("BufReadPre,BufNewFile", function()
   local function lsp_attach(bufnr)
     -- Set LSP keymaps via pick utils
