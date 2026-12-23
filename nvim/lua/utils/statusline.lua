@@ -76,6 +76,7 @@ function M.active()
   local fileinfo = mini.section_fileinfo({ trunc_width = 120 })
   local lsp = lsp_section({ trunc_width = 75 })
   local location = mini.section_location({ trunc_width = 75 })
+  local search = mini.section_searchcount({ trunc_width = 75 })
 
   return mini.combine_groups({
     { hl = mode_hl, strings = { mode } },
@@ -87,7 +88,7 @@ function M.active()
       hl = "MiniStatuslineFileinfo",
       strings = { recording, macro_slots, lsp, opencode_section(), venv_section(), fileinfo },
     },
-    { hl = mode_hl, strings = { "%p%%", location } },
+    { hl = mode_hl, strings = { search, "%p%%", location } },
   })
 end
 

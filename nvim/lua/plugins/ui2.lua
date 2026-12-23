@@ -2,6 +2,7 @@ if vim.g.vscode then
   return
 end
 
+vim.opt.cmdheight = 0
 vim.opt.messagesopt:append("maxheight:30")
 
 require("vim._core.ui2").enable({
@@ -68,3 +69,8 @@ msgs.set_pos = function(tgt)
     })
   end
 end
+
+vim.pack.add({ Config.gh("rachartier/tiny-cmdline.nvim") })
+require("tiny-cmdline").setup({
+  on_reposition = require("tiny-cmdline").adapters.blink,
+})
