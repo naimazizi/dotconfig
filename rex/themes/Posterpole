@@ -1,0 +1,24 @@
+# Posterpole palette from the Neovim colorscheme.
+background = #141414
+foreground = #afa79d
+cursor-color = #c6c0b9
+cursor-text = #141414
+selection-background = #302c2c
+selection-foreground = #afa79d
+
+palette = 0=#302c2c
+palette = 1=#a97070
+palette = 2=#738c7b
+palette = 3=#c7916b
+palette = 4=#6c7f93
+palette = 5=#7b6284
+palette = 6=#8fa3a2
+palette = 7=#afa79d
+palette = 8=#4b4444
+palette = 9=#bc8f8f
+palette = 10=#8fa396
+palette = 11=#d5ad90
+palette = 12=#8a99a8
+palette = 13=#957b9d
+palette = 14=#8fa3a2
+palette = 15=#c6c0b9

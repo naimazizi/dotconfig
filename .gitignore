@@ -46,6 +46,7 @@ herdr/**
 !/opencode/
 !/panache/
 !/pi/
+!/rex/
 !/tmux/
 !/tmuxinator/
 !/vim/

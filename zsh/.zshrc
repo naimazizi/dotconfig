@@ -101,6 +101,20 @@ zinit ice as"command" from"gh-r" \
 	atpull"%atclone" src"init.zsh"
 zinit light starship/starship
 
+# Mark prompts and command output for Rex's prompt navigation.
+if [[ -n $REX_BLOCK ]]; then
+	PROMPT="%{$(printf '\e]133;A\a')%}${PROMPT}%{$(printf '\e]133;B\a')%}"
+	function rex_command_started() {
+		printf '\e]133;C\a'
+	}
+	function rex_command_finished() {
+		printf '\e]133;D\a'
+	}
+	autoload -Uz add-zsh-hook
+	add-zsh-hook preexec rex_command_started
+	add-zsh-hook precmd rex_command_finished
+fi
+
 # === Deferred: everything else, loaded after prompt appears ===
 # autosuggestions + completions
 zinit wait lucid light-mode for \
