@@ -64,6 +64,45 @@ Config.now(function()
     custom_groups = {
       posterpole = {
         TabLineSel = { fg = posterpole_colors.fg, bg = posterpole_colors.black },
+
+        -- Snacks Explorer and indent guides
+        SnacksIndent = { fg = posterpole_colors.black },
+        SnacksIndentScope = { fg = posterpole_colors.comment },
+        SnacksPickerDirectory = { link = "Directory" },
+        SnacksPickerDir = { link = "Comment" },
+        SnacksPickerMatch = { link = "Special" },
+        SnacksPickerSelected = { fg = posterpole_colors.fg, bg = posterpole_colors.black, bold = true },
+        SnacksPickerPrompt = { link = "Special" },
+
+        -- Overseer task states
+        OverseerPENDING = { link = "Comment" },
+        OverseerRUNNING = { link = "Constant" },
+        OverseerSUCCESS = { link = "String" },
+        OverseerCANCELED = { link = "Comment" },
+        OverseerFAILURE = { link = "Error" },
+        OverseerTask = { link = "Directory" },
+        OverseerTaskBorder = { link = "WinSeparator" },
+        OverseerComponent = { link = "Constant" },
+        OverseerField = { link = "String" },
+
+        -- Completion kinds not defined by Posterpole
+        BlinkCmpKindInterface = { link = "Type" },
+        BlinkCmpKindModule = { link = "@module" },
+        BlinkCmpKindUnit = { link = "String" },
+        BlinkCmpKindValue = { link = "Constant" },
+        BlinkCmpKindColor = { link = "Special" },
+        BlinkCmpKindFile = { link = "Directory" },
+        BlinkCmpKindReference = { link = "Special" },
+        BlinkCmpKindFolder = { link = "Directory" },
+        BlinkCmpKindEnumMember = { link = "Constant" },
+        BlinkCmpKindStruct = { link = "Type" },
+        BlinkCmpKindEvent = { link = "Special" },
+        BlinkCmpKindOperator = { link = "Operator" },
+
+        -- Neotest tree decorations
+        NeotestIndent = { link = "Comment" },
+        NeotestExpandMarker = { link = "Comment" },
+
         ["@string.documentation"] = { link = "Comment" },
         ["@pythonString"] = { link = "Comment" },
       },
