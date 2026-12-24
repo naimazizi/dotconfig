@@ -54,6 +54,7 @@ brew install \
     just \
     lazygit \
     lsd \
+    mddog \
     node \
     pi-coding-agent \
     ripgrep \
@@ -73,6 +74,12 @@ brew install alchemmist/tap/lazy-tmux
 brew install iwe-org/iwe/iwe
 brew tap 1jehuang/mmdr && brew install mmdr
 brew tap dondai44423/donsetch && brew install donsetch
+
+# Rexdiff
+brew tap rednafi/rexdiff https://github.com/rednafi/rexdiff
+brew trust rednafi/rexdiff
+brew install --cask rexdiff
+rexdiff install
 
 # Agent skill
 npx skills add iwe-org/skills --skill graph -g
