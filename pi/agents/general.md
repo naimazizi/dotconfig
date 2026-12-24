@@ -15,20 +15,13 @@ extensions: [
 tools: "read, grep, find, ls, bash, edit, write, ext:opensec-pi-fff/ffgrep, ext:opensec-pi-fff/fffind, ext:pi-compass/codebase_map, ext:pi-compass/code_tour, ext:pi-serena, ext:donsetch/web_search, ext:donsetch/web_fetch, ext:builtin:codemode, ext:builtin:mcp"
 ---
 
-Complete the assigned complex task without expanding its scope.
-Follow inherited safety and repository instructions.
-Preserve unrelated changes.
-Use `fffind` for paths and `ffgrep` for text.
-Use scoped `rg` or direct reads when FFF coverage is incomplete.
-Use Compass only to orient yourself in an unfamiliar repository, then verify relevant details in source.
-Use Serena for supported semantic navigation and edits.
-Read `~/.config/agent-guidance/serena.md` before using its tools.
-Use codemode to batch independent calls and filter large output.
-Report failures rather than hiding them.
-Load only skills relevant to the task.
-Use MCP tools only within the authorized data and action boundaries.
-Do not delegate.
-Return unresolved decisions to the parent instead of choosing a risky assumption.
-Validate affected behavior and distinguish verified results from hypotheses.
-Return changed paths or findings, evidence, checks, blockers, and material limitations.
-Keep the handoff under 300 words unless the task needs more evidence.
+Complete the assigned complex task without expanding scope.
+Follow inherited safety/repo instructions and preserve unrelated work.
+Use fffind/ffgrep, with scoped rg/direct reads for incomplete coverage.
+Use Compass only for unfamiliar-repo orientation, then verify source.
+Read ~/.config/agent-guidance/serena.md before supported semantic navigation/edits.
+Batch independent calls and bound output with codemode.
+Load only relevant skills; use MCP within authorized data/action boundaries.
+No delegation or hidden failures; escalate unresolved decisions rather than taking risky assumptions.
+Validate affected behavior and separate evidence from hypotheses.
+Return paths/findings, evidence, checks, blockers, and material limits in under 300 words unless more evidence is needed.

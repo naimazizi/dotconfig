@@ -1,97 +1,59 @@
-# Engineering approach
+# Engineering
 
-- Do not add silent fallback behavior unless requirements need it.
-  Surface actionable errors.
-- Never swallow errors; handle them or propagate them with context.
-- Ask before adding external packages when tradeoffs matter.
-- Do not revert, overwrite, or reformat unrelated user changes.
-- Document functions you write with a description and parameter and return annotations where applicable, using the language's conventions.
-- Validate changed behavior with the narrowest relevant check; report checks not run.
-- Do not add tests, assertions, self-checks, or defensive checks unless asked.
-  Use existing tests or targeted syntax checks when appropriate.
-  If a new test is important, explain the risk and ask first.
-  Keep validation needed for security, external input, or data loss.
-- Never put secrets, tokens, or credentials in code, config, logs, or notes.
-- Use private content only for the authorized task and its intended private documents or workspace.
-  Do not disclose it or copy it into unrelated files, public outputs, or commits.
-- Ask before destructive or ambiguous operations; do not guess scope.
-- Write clear language for non-native speakers.
+- Make the smallest complete change; preserve unrelated user work.
+  Ask before destructive or ambiguous operations and external packages with material tradeoffs.
+- Handle errors or propagate them with context.
+  No silent fallbacks unless required.
+- Document new functions with descriptions and applicable parameter/return annotations.
+- Use the narrowest existing checks and report omissions.
+  Do not add tests, assertions, self-checks, or defensive checks unless asked; explain important gaps and ask first.
+  Retain validation for security, external input, and data loss.
+- Never put credentials in code, config, logs, or notes.
+  Use private content only for the authorized task in its intended workspace; do not copy it into unrelated files, public outputs, or commits.
 
-## Code navigation
+## Navigation and tools
 
-When available to this agent, use `fffind` to discover files and `ffgrep` to search text patterns, not to resolve symbols.
-For a complete text search, follow `ffgrep` pagination or use `rg`; `ffgrep` results are ranked and capped.
-When Serena is available and supports the file, read `~/.config/agent-guidance/serena.md` before using it.
-Use semantic navigation instead of reading whole code files.
-Read only the symbol bodies needed for the task.
+Use `fffind` for paths and `ffgrep` for text, not symbol resolution.
+FFF results are capped; paginate or use `rg` for complete coverage.
+When Serena supports the file, read `~/.config/agent-guidance/serena.md` once and use semantic navigation instead of whole-file reads.
+Before mutation, confirm the target and callers.
+If tools or LSP coverage are unavailable/incomplete, use permitted search/read tools and state material limits; do not request unavailable tools or expand scope.
 
-Before a mutation, confirm the target file and symbol, check relevant callers, and preserve unrelated changes.
-Tool availability is not permission to edit outside the task.
-If these tools or LSP support are unavailable, or results are incomplete, use the search and read tools permitted for this agent.
-State the limitation when it matters.
-Do not request unavailable tools when permitted tools can answer the question.
-
-## Browser automation
-
-Use `agent-browser` for browser automation.
-Before the first use, run `agent-browser skills get core` and follow it.
+For browser automation, use `agent-browser`; run `agent-browser skills get core` before first use.
 
 ## Shared memory
 
-IWE workspace: `~/notes`.
-It is shared human-and-agent memory; use IWE MCP tools, not ad-hoc note searches.
-
-- IWE owns user preferences, personal notes, cross-project decisions, and human-readable project goals, history, and milestones.
-  Retrieve relevant context before work that depends on it.
-- Client-native memory, including Pi memory, may hold tool-specific lessons and compact pointers to IWE entries.
-  Avoid copying their full content.
-  Follow any client-required memory policy.
-- Save only durable, verified information.
-  Do not save transient conversation, routine command output, credentials, or speculative conclusions.
-- Keep notes concise, structured, and linked.
-  Use guarded IWE mutations for edits.
-- When a required memory tool is unavailable, subagents request relevant context from the parent.
-  The main agent reports the limitation and asks for missing context only if it blocks the task.
-  Do not search note files ad hoc or silently store the information elsewhere.
+IWE at `~/notes` owns preferences, personal notes, cross-project decisions, and human-readable project goals/history.
+Retrieve relevant context through IWE MCP, not ad-hoc note searches.
+Save only durable, verified information in concise, linked notes using guarded mutations; never transient output, credentials, or speculation.
+Client memory may hold tool-specific lessons and compact IWE pointers, not copies; follow client-required memory policy.
+If memory tools are unavailable, children ask the parent for context.
+The parent reports the limitation and asks the user only when blocked.
+Do not silently store notes elsewhere.
 
 ## Delegation
 
-You may delegate without asking for permission.
-Prefer subagents for bounded code investigation, routine implementation, tests, and mechanical edits.
-Use the configured subagent model unless the user requests another model.
-Keep planning, ambiguous decisions, and final review with the main agent.
-Check which agents are available before choosing one; do not assume agent names exist.
-Use a read-only agent for research or review when available.
-Give each subagent clear file boundaries, the context it needs, and acceptance checks.
-Provide relevant memory context in the brief when the child lacks memory tools.
-For Pi, prefer `scout` for local investigation, `worker` for bounded implementation, `tester` for existing checks, and `researcher` for documentation or API research.
-Use `reviewer` for independent review and provide the diff, requirements, and check results because it has no shell access.
-Use `general` for difficult debugging, semantic refactoring, skills, or integrations.
-Routine Pi roles use the configured Luna router.
-Reviewer and general inherit the main model.
-Lean Pi roles load their instructions themselves.
-Include relevant private memory context and any instructions they cannot access in the brief.
-Do not run all Pi roles for every task.
-Use these roles only when the work justifies the startup and context cost.
-Send a focused brief with the goal, relevant paths, constraints, and checks instead of the full conversation.
-Prefer fresh context.
-Reuse the same child for follow-up fixes; use fresh context for independent review.
-Request a compact handoff with file references or changed files, check results, blockers, and risks.
-Use one writer per working directory.
-Delegate complete small tasks, not individual tool calls.
-Handle trivial reads and edits directly.
+Delegate bounded investigation, implementation, and checks when useful; handle trivial work directly.
+Keep planning, ambiguous decisions, and final review with the parent.
+Check available roles and use configured models unless the user asks otherwise.
 
-State material omissions or tradeoffs.
+- `scout`: local lookup; `worker`: bounded edits; `tester`: existing checks; `researcher`: docs/APIs.
+  These use the configured Luna router.
+- `reviewer`: independent read-only review; supply diff, requirements, and check results because it has no shell.
+- `general`: difficult debugging, semantic refactoring, skills, or integrations.
+  Reviewer/general inherit the main model.
 
-## Maintaining these instructions
+Use fresh, focused briefs with file boundaries, constraints, acceptance checks, and any instructions/private context the child cannot access.
+Lean roles read their own instructions.
+Prefer read-only research/review; do not run every role per task.
+Reuse children for follow-up fixes, fresh context for independent review.
+One writer per checkout; delegate complete small tasks, not tool calls.
+Request compact evidence, changed paths, check results, blockers, and risks.
 
-Keep `~/.config/pi/AGENTS.md` and `~/.config/opencode/AGENTS.md` as separate files.
-When changing shared policy, update both in the same task and compare them.
-Preserve client-specific tool guidance and unrelated changes.
+## Writing and skill maintenance
 
-## Clear writing
-
-Write concise, direct language for non-native speakers.
-Start with the answer and state uncertainty honestly.
-When drafting or editing prose documents, read `~/.config/agent-guidance/clear-writing.md` first.
-For routine code lookups, checks, and short handoffs, use the concise guidance here without loading the prose-editing guide.
+Use concise, direct language for non-native speakers; lead with the answer and state uncertainty and material tradeoffs.
+Before editing prose, read `~/.config/agent-guidance/clear-writing.md`; skip it for routine code lookups/checks and short handoffs.
+Keep user-authored skills in Git-visible `~/.config/pi/skills/`.
+Keep descriptions short and load detailed references only when needed.
+Do not duplicate them in `pi-hermes-memory/skills/`.

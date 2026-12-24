@@ -1,20 +1,21 @@
-# Serena operations
+# Serena
 
-When Serena is available to this agent and its language server supports the file, use `get_symbols_overview` and `find_symbol` to navigate it instead of reading the whole file.
-Use `find_declaration` to trace a symbol, `find_referencing_symbols` to find references, and `find_symbol` or `find_declaration` with `include_info` for hover-like type information.
-Read only the symbol bodies needed for the task.
+Use available semantic tools for supported code; read only needed symbol bodies.
+Pi exposes `serena_*` through pi-serena, without `initial_instructions` or `replace_in_files`.
+Other clients may expose more tools; do not request absent ones.
 
-In Pi, use the `serena_*` tools provided by `pi-serena`; they do not include `initial_instructions` or `replace_in_files`.
-When Serena tools are available, choose the operation that matches the task:
+- Start with `get_symbols_overview` for a file, `find_symbol` for a named symbol.
+  Use `include_body` or supported `include_info` for bodies/types.
+- Trace definitions with `find_declaration`, callers with `find_referencing_symbols`, and interfaces with `find_implementations`.
+  Check callers before behavior changes or renames.
+- Read `initial_instructions` once when available and not already in context.
+  `get_diagnostics_for_file` reports editor diagnostics, not runtime correctness.
+- Prefer `rename_symbol` for renames.
+  When available, use `replace_symbol_body` for whole symbols and `insert_before_symbol`/`insert_after_symbol` for adjacent code; use targeted text edits for small changes.
+- Use `safe_delete_symbol` for authorized deletion when available; resolve returned references rather than forcing.
+  No references does not rule out dynamic/external callers.
+- Use `replace_content` for one file or `replace_in_files` when available for scoped repeated edits; preview/count first.
+  Use `search_for_pattern` for non-symbol text when suitable.
 
-  | Task                                 | Serena tool and usage                                                                                                                                                    |
-  | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-  | Initialize a coding session          | When `initial_instructions` is available, read it once unless its manual is already in context.                                                                          |
-  | Trace interfaces or abstract methods | Use `find_implementations` to locate concrete implementations.                                                                                                           |
-  | Inspect editor errors                | Use `get_diagnostics_for_file` for the affected file or line range. Diagnostics do not replace relevant runtime checks.                                                  |
-  | Replace a whole function or class    | Use `replace_symbol_body`. For a few lines inside a symbol, prefer a targeted text edit.                                                                                 |
-  | Add code beside a symbol             | Use `insert_before_symbol` or `insert_after_symbol` instead of rewriting the file.                                                                                       |
-  | Rename a code symbol                 | Use `rename_symbol` for reference-aware changes rather than text replacement.                                                                                            |
-  | Remove an authorized symbol          | Use `safe_delete_symbol`; if references are returned, resolve them rather than forcing deletion. No references does not prove absence of dynamic or external callers.    |
-  | Make repeated text edits             | Use `replace_content` for one file. If `replace_in_files` is available, use it for several files. Scope paths narrowly and use preview or count controls when available. |
-  | Search non-symbol text               | Use `search_for_pattern` for scoped text searches when it is more suitable than the available grep tool.                                                                 |
+Confirm scope and preserve unrelated edits.
+If semantic tools are unavailable or incomplete, use permitted file/text search and narrow reads; report material coverage limits.
