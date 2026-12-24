@@ -5,6 +5,8 @@
   "tui.altScreen.pageDown": ["pageDown", "ctrl+f"],
   "tui.altScreen.lineUp": ["ctrl+y"],
   "tui.altScreen.lineDown": ["ctrl+e"],
+  "tui.altScreen.top": ["ctrl+home", "ctrl+shift+k"],
+  "tui.altScreen.bottom": ["ctrl+end", "ctrl+shift+j"],
   "tui.select.up": ["up", "ctrl+k"],
   "tui.select.down": ["down", "ctrl+j"]
 }
