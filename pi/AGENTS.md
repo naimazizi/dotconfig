@@ -20,6 +20,8 @@ Before mutation, confirm the target and callers.
 If tools or LSP coverage are unavailable/incomplete, use permitted search/read tools and state material limits; do not request unavailable tools or expand scope.
 
 For browser automation, use `agent-browser`; run `agent-browser skills get core` before first use.
+For MCP discovery, call `tool_search` directly, not `tools.tool_search` inside codemode.
+Inside codemode, use `await api(...)` or `searchTools(...)` to inspect callable tools.
 
 ## Shared memory
 
