@@ -5,7 +5,7 @@ end
 vim.pack.add({
   Config.gh("folke/edgy.nvim"),
   Config.gh("MunifTanjim/nui.nvim"),
-  Config.gh("petertriho/nvim-scrollbar"),
+  Config.gh("lewis6991/satellite.nvim"),
   Config.gh("hedyhli/outline.nvim"),
   Config.gh("TheNoeTrevino/haunt.nvim"),
 })
@@ -54,7 +54,7 @@ Config.later(function()
 end)
 
 Config.on_event("BufRead", function()
-  require("scrollbar").setup({})
+  require("satellite").setup({ handlers = { gitsigns = { overlap = true } } })
 end)
 
 Config.later(function()
