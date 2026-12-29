@@ -5,12 +5,13 @@
 -- To change a setting, edit it, then run "rex config reload".
 -- rexdiff does not change this file. The action is in rexdiff_toggle.lua.
 local settings = {
-	-- key = "shift+cmd+r", -- the key of the toggle, or false for none
-	-- placement = "split", -- split, zoomed, tab, or overlay
-	-- direction = "right", -- of the split: right or down
-	-- layout = "unified", -- or split
+	key = "shift+cmd+r", -- the key of the toggle, or false for none
+	placement = "split", -- split, zoomed, tab, or overlay
+	direction = "right", -- of the split: right or down
+	layout = "unified", -- or split
+	editor = "nvim",
 	-- diff_editor = "vimdiff {old} {new}", -- for E, if your editor has no diff mode
-	-- editor_placement = "right", -- where e opens a terminal editor: right, down, or float
+	editor_placement = "down", -- where e opens a terminal editor: right, down, or float
 }
 
 -- rexdiff_toggle.lua has the toggle action, and rexdiff writes it. If it
