@@ -227,7 +227,19 @@ Config.now(function()
         },
         {
           name = "Config",
-          action = "lua require('minibuffer.builtin.files')({ cwd = vim.fn.stdpath('config') })",
+          action = function()
+            local minibuffer = require("minibuffer")
+            local select = minibuffer.select
+            minibuffer.select = function(opts, force)
+              opts.quickfix_cwd = vim.fn.stdpath("config")
+              return select(opts, force)
+            end
+            local ok, err = pcall(require("minibuffer.builtin.files"), { cwd = vim.fn.stdpath("config") })
+            minibuffer.select = select
+            if not ok then
+              error(err)
+            end
+          end,
           section = "Actions",
         },
         require("mini.starter").sections.builtin_actions(),

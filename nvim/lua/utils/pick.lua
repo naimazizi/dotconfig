@@ -28,7 +28,7 @@ local function lsp_list(what, win, from, tagname)
   for index, entry in ipairs(what.items) do
     local file = entry.filename or (entry.bufnr and entry.bufnr > 0 and vim.api.nvim_buf_get_name(entry.bufnr)) or ""
     local prefix = string.format("%s:%d:%d  ", vim.fn.fnamemodify(file, ":."), entry.lnum, entry.col)
-    items[#items + 1] = { index = index, file = file, prefix = prefix, label = prefix .. entry.text }
+    items[#items + 1] = { index = index, file = file, prefix = prefix, label = prefix .. entry.text, quickfix = entry }
   end
 
   ---Open a result from the quickfix list, optionally in a split.

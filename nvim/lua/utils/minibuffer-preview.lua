@@ -341,12 +341,111 @@ function M.builtin(kind, initial_query)
   local minibuffer = require("minibuffer")
   local select = minibuffer.select
   minibuffer.select = function(opts, force)
-    local filter, start, footer = opts.filter_fn, opts.on_start, opts.footer_fn
+    opts.quickfix_cwd = cwd
+    local start = opts.on_start
     local refined, session, completed_input
-    local cached_input, match_cache, search, wrapped_session, resume_search
+    local cached_input, match_cache, search, wrapped_session, resume_search, search_status
+    opts.quickfix_loading = function()
+      return search ~= nil
+    end
     local candidates, project_loading, project_callback
     local visit_bonus = {}
     local refinement_count = 0
+    local parsed_input, parsed_query, parsed_rules, parsed_error, has_include
+
+    ---Split the search input and compile its space-separated path globs.
+    ---@param input string Picker input.
+    ---@return string query Search text before the separator.
+    ---@return table[] rules Ordered glob rules.
+    ---@return boolean invalid Whether any glob is invalid.
+    local function parse_input(input)
+      if input ~= parsed_input then
+        parsed_input = input
+        local globs
+        parsed_query, globs = input:match("^(.-)%s+%-%-%s+(.*)$")
+        if not parsed_query then
+          globs = input:match("^%-%-%s+(.*)$")
+          parsed_query = globs and "" or input
+        end
+        parsed_rules, parsed_error, has_include = {}, false, false
+        if globs then
+          local words, word, escaped = {}, {}, false
+          for i = 1, #globs do
+            local char = globs:sub(i, i)
+            if escaped then
+              word[#word + 1] = char:match("%s") and char or "\\" .. char
+              escaped = false
+            elseif char == "\\" then
+              escaped = true
+            elseif char:match("%s") then
+              if #word > 0 then
+                words[#words + 1] = table.concat(word)
+                word = {}
+              end
+            else
+              word[#word + 1] = char
+            end
+          end
+          if escaped then
+            parsed_error = true
+          end
+          if #word > 0 then
+            words[#words + 1] = table.concat(word)
+          end
+          for _, glob in ipairs(words) do
+            local exclude = glob:sub(1, 1) == "!"
+            local pattern = exclude and glob:sub(2) or glob
+            has_include = has_include or not exclude
+            if pattern == "" then
+              parsed_error = true
+              break
+            end
+            local anchored = pattern:sub(1, 1) == "/"
+            pattern = pattern:gsub("^/", "")
+            local directory = pattern:sub(-1) == "/"
+            local base = directory and pattern:sub(1, -2) or pattern
+            if not anchored and not base:find("/", 1, true) then
+              pattern = "**/" .. pattern
+            end
+            if directory then
+              pattern = pattern .. "**"
+            end
+            local ok, matcher = pcall(vim.glob.to_lpeg, pattern)
+            if not ok then
+              parsed_error = true
+              break
+            end
+            parsed_rules[#parsed_rules + 1] = { matcher = matcher, exclude = exclude }
+          end
+        end
+      end
+      return parsed_query, parsed_rules, parsed_error
+    end
+
+    ---Check ordered path globs, with later matches overriding earlier matches.
+    ---@param path string Relative file path.
+    ---@return boolean matches Whether the path is allowed.
+    local function matches_glob(path)
+      if parsed_error then
+        return false
+      end
+      local allowed = not has_include
+      for _, rule in ipairs(parsed_rules) do
+        local matches = rule.matcher:match(path) ~= nil
+        if rule.exclude and not matches then
+          for position in path:gmatch("()/") do
+            if rule.matcher:match(path:sub(1, position - 1)) then
+              matches = true
+              break
+            end
+          end
+        end
+        if matches then
+          allowed = not rule.exclude
+        end
+      end
+      return allowed
+    end
 
     ---Combine listed file buffers, readable recent files and project files, preserving source order.
     ---@param files string[] Project paths relative to cwd.
@@ -460,11 +559,13 @@ function M.builtin(kind, initial_query)
     ---@param cb fun(items: table[]|nil, err: string|nil)|nil Result callback; nil keeps resumed items and marks.
     local function stream_grep(input, cb)
       cancel_search()
+      search_status = nil
       completed_input = input
       if cb then
         cb({})
       end
-      if input == "" then
+      local query, _, invalid = parse_input(input)
+      if query == "" or invalid then
         return
       end
 
@@ -510,7 +611,7 @@ function M.builtin(kind, initial_query)
           end
           local record = text:sub(pos, last - 1):gsub("\r$", "")
           local file, line, col, content = record:match("^(.-):(%d+):(%d+):(.*)$")
-          if file then
+          if file and matches_glob(file) then
             if not seen or not seen[record] then
               current.pending[#current.pending + 1] =
                 { file = file, line = tonumber(line), col = tonumber(col), text = content }
@@ -539,12 +640,9 @@ function M.builtin(kind, initial_query)
           "--no-config",
           "--smart-case",
           "--hidden",
-          "-g",
-          "!**/.git/**",
           "--line-buffered",
-          "--",
-          input,
         }
+        vim.list_extend(cmd, { "-g", "!**/.git/**", "--", query })
         local ok, proc = pcall(vim.system, cmd, {
           cwd = cwd,
           text = true,
@@ -568,10 +666,21 @@ function M.builtin(kind, initial_query)
             search = nil
             if current.read_error or result.signal ~= 0 or (result.code ~= 0 and result.code ~= 1) then
               local message = current.read_error or result.stderr
-              if not message or message == "" then
-                message = "exit code " .. result.code .. ", signal " .. result.signal
+              if
+                not current.read_error
+                and result.signal == 0
+                and result.code == 2
+                and vim.trim(message or "")
+                  == "rg: No files were searched, which means ripgrep probably applied a filter you didn't expect.\n" .. "Running with --debug will show why files are being skipped."
+              then
+                search_status = "No searchable files in current directory"
+                session:render()
+              else
+                if not message or message == "" then
+                  message = "exit code " .. result.code .. ", signal " .. result.signal
+                end
+                vim.notify("Live grep failed: " .. message, vim.log.levels.ERROR)
               end
-              vim.notify("Live grep failed: " .. message, vim.log.levels.ERROR)
             end
           end)
         end)
@@ -605,11 +714,15 @@ function M.builtin(kind, initial_query)
       end
     end
     opts.filter_fn = function(ctx)
+      local query = parse_input(ctx.input)
+      local items = vim.tbl_filter(function(item)
+        return matches_glob(kind == "files" and item or item.file)
+      end, ctx.items)
       if kind == "files" then
-        if ctx.input == "" then
-          return ctx.items
+        if query == "" then
+          return items
         end
-        local result = vim.fn.matchfuzzypos(ctx.items, ctx.input)
+        local result = vim.fn.matchfuzzypos(items, query)
         local matches, scores = result[1], result[3]
         local visited = {}
         for i, path in ipairs(matches) do
@@ -647,24 +760,23 @@ function M.builtin(kind, initial_query)
         end
         return ordered
       end
-      if not refined then
-        return filter(ctx)
-      end
-      if ctx.input == "" then
-        return ctx.items
+      if not refined or query == "" then
+        return items
       end
       local candidates = vim.tbl_map(function(item)
         return { item = item, text = string.format("%s:%d:%d: %s", item.file, item.line, item.col, item.text) }
-      end, ctx.items)
+      end, items)
       return vim.tbl_map(function(candidate)
         return candidate.item
-      end, vim.fn.matchfuzzy(candidates, ctx.input, { key = "text" }))
+      end, vim.fn.matchfuzzy(candidates, query, { key = "text" }))
     end
     opts.footer_fn = function(ctx)
-      local segments = footer(ctx)
-      local refinement = refinement_count > 0 and " (stage " .. refinement_count .. ")" or ""
-      segments[#segments + 1] = { " C-Space refine" .. refinement, "Comment" }
-      return segments
+      local refinement = refinement_count > 0 and " [" .. refinement_count .. "]" or ""
+      local _, _, invalid = parse_input(ctx.input)
+      local hint = invalid and "Invalid glob"
+        or search_status
+        or "C-j/k move | Tab mark | C-y copy | C-q/C-S-q qf selected/all | C-Space refine | -- *.lua !dir/"
+      return { { #ctx.items .. " items | " .. hint .. refinement, "Comment" } }
     end
     opts.on_start = function(current, keyset)
       session = current
@@ -732,12 +844,13 @@ function M.builtin(kind, initial_query)
       local path = kind == "files" and item or item.file
       local shortened = M.shorten_path(path)
       local segments = base_format(kind == "files" and shortened or item, shortened)
-      local input = session._input
-      if input == "" or (kind == "live-grep" and not refined and completed_input ~= input) then
+      local raw_input = session._input
+      local input = parse_input(raw_input)
+      if input == "" or (kind == "live-grep" and not refined and completed_input ~= raw_input) then
         return segments
       end
-      if cached_input ~= input then
-        cached_input, match_cache = input, {}
+      if cached_input ~= raw_input then
+        cached_input, match_cache = raw_input, {}
       end
       if not match_cache[item] then
         local text = kind == "files" and item

@@ -95,10 +95,14 @@ local function show_references(root, file, manifest)
             vim.notify("Cannot read dbt reference " .. path .. ": " .. tostring(lines), vim.log.levels.WARN)
           end
           if #matches == 0 then
-            table.insert(items, { id = child_id, path = child.original_file_path })
+            table.insert(
+              items,
+              { id = child_id, path = child.original_file_path, quickfix = { filename = path, lnum = 1, col = 1 } }
+            )
           else
             for _, location in ipairs(matches) do
               location.id, location.path = child_id, child.original_file_path
+              location.quickfix = { filename = path, lnum = location.line, col = location.col + 1 }
               table.insert(items, location)
             end
           end
