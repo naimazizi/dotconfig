@@ -58,12 +58,33 @@ Config.now(function()
   })
 
   local posterpole_colors = require("posterpole.colors").setup("posterpole").colors
+  local blend = require("snacks.util").blend
   require("posterpole").setup({
     transparent = false,
     dim_inactive = false, -- highlight inactive splits
     custom_groups = {
       posterpole = {
         TabLineSel = { fg = posterpole_colors.fg, bg = posterpole_colors.black },
+
+        -- Gitsigns word diff
+        GitSignsAddLnInline = {
+          bg = {
+            hex = blend(posterpole_colors.diffAdded.hex, posterpole_colors.bg.hex, 0.5),
+            cterm = posterpole_colors.diffAdded.cterm,
+          },
+        },
+        GitSignsChangeLnInline = {
+          bg = {
+            hex = blend(posterpole_colors.diffChanged.hex, posterpole_colors.bg.hex, 0.5),
+            cterm = posterpole_colors.diffChanged.cterm,
+          },
+        },
+        GitSignsDeleteLnInline = {
+          bg = {
+            hex = blend(posterpole_colors.diffDel.hex, posterpole_colors.bg.hex, 0.5),
+            cterm = posterpole_colors.diffDel.cterm,
+          },
+        },
 
         -- Snacks Explorer and indent guides
         SnacksIndent = { fg = posterpole_colors.black },
