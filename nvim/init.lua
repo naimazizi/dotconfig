@@ -32,7 +32,19 @@ vim.env.NVIM_DATA = vim.fn.stdpath("data")
 
 -- Define config table to be able to pass data between scripts
 -- It is a global variable which can be use both as `_G.Config` and `Config`
-_G.Config = {}
+---@class NvimConfig
+---@field gh fun(repo: string): string
+---@field pack_names table<string, boolean>
+---@field new_autocmd fun(event: vim.api.keyset.events|vim.api.keyset.events[], pattern: string|string[], callback: (fun(event: vim.api.keyset.create_autocmd.callback_args): boolean?), desc: string)
+---@field on_packchanged fun(plugin_name: string, kinds: string[], callback: fun(data: vim.pack.PlugData), desc: string)
+---@field disabled fun(callback: fun())
+---@field now fun(callback: fun())
+---@field later fun(callback: fun())
+---@field now_if_args fun(callback: fun())
+---@field on_event fun(event: string, callback: fun())
+---@field on_filetype fun(filetype: string, callback: fun())
+---@type NvimConfig
+Config = {}
 
 -- Shorthand for building a GitHub repo URL, used by every `vim.pack.add()`
 -- call across `lua/plugins/*.lua`.
@@ -77,10 +89,6 @@ end
 -- argument to the callback. See `:h vim.pack-events`.
 -- If any plugin requires installation hooks, add them after this function
 -- and before the first `vim.pack.add()` call.
----@param plugin_name string
----@param kinds string[]
----@param callback fun(data: vim.pack.PlugData)
----@param desc string
 Config.on_packchanged = function(plugin_name, kinds, callback, desc)
   local f = function(ev)
     local name, kind = ev.data.spec.name, ev.data.kind
@@ -119,7 +127,6 @@ vim.pack.add({ Config.gh("nvim-mini/mini.nvim") })
 -- See also:
 -- - `:h MiniMisc.safely()`
 local misc = require("mini.misc")
----@param _f fun()
 Config.disabled = function(_f) end
 ---@param f fun()
 Config.now = function(f)
