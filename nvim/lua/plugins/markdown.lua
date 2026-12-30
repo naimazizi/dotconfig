@@ -79,7 +79,7 @@ vim.api.nvim_create_user_command("Mddog", function()
   end
 end, {})
 
-vim.keymap.set("n", "<leader>mm", "<cmd>Mddog<cr>", { desc = "Preview in mddog" })
+vim.keymap.set("n", "<leader>bm", "<cmd>Mddog<cr>", { desc = "Markdown Preview (mddog)" })
 
 vim.pack.add({
   Config.gh("MeanderingProgrammer/render-markdown.nvim"),
