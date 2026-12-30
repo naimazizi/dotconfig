@@ -12,6 +12,46 @@ end, { desc = "Live Grep" })
 map("n", "<leader>sw", function()
   require("utils.minibuffer-preview").builtin("live-grep", vim.fn.expand("<cword>"))
 end, { desc = "Search current word" })
+map("n", "<leader>st", function()
+  local items, bufnr = {}, vim.api.nvim_get_current_buf()
+  for lnum, line in ipairs(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)) do
+    local col
+    for _, word in ipairs(require("utils.todo").words) do
+      local match = line:find("%f[%w]" .. word .. "%f[%W]")
+      if match and (not col or match < col) then
+        col = match
+      end
+    end
+    if col then
+      items[#items + 1] =
+        { lnum = lnum, col = col, text = line, quickfix = { bufnr = bufnr, lnum = lnum, col = col, text = line } }
+    end
+  end
+  require("minibuffer").select({
+    prompt = "Buffer TODOs: ",
+    fetch_fn = function(_, cb)
+      cb(items)
+    end,
+    filter_fn = function(ctx)
+      return ctx.input == "" and ctx.items or vim.fn.matchfuzzy(ctx.items, ctx.input, { key = "text" })
+    end,
+    format_fn = function(item)
+      return { { text = ("%d: %s"):format(item.lnum, item.text), hl = "Normal" } }
+    end,
+    on_accept = function(selection)
+      local item = selection[1] and selection[1].item
+      if item then
+        vim.api.nvim_win_set_cursor(0, { item.lnum, item.col - 1 })
+      end
+    end,
+  })
+end, { desc = "Find TODOs in buffer" })
+map("n", "<leader>sT", function()
+  require("utils.minibuffer-preview").builtin(
+    "live-grep",
+    "\\b(" .. table.concat(require("utils.todo").words, "|") .. ")\\b"
+  )
+end, { desc = "Find TODOs in project" })
 map("n", "<leader>sr", function()
   require("minibuffer").resume(true)
 end, { desc = "Resume" })
